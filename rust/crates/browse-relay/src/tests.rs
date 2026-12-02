@@ -519,7 +519,7 @@ async fn serves_the_tool_api_behind_the_token() {
 /// The relay picks a client's tools and instructions by the name the MCP proxy forwards.
 #[tokio::test]
 async fn the_client_name_decides_tools_and_instructions() {
-    if std::env::var_os("OPENCODE_BROWSER_TOOLS").is_some() {
+    if std::env::var_os("AGY_BROWSE_TOOLS").is_some() {
         return;
     }
     let h = harness().await;
@@ -533,12 +533,12 @@ async fn the_client_name_decides_tools_and_instructions() {
         }
     };
     let names = |tools: Value| tools.as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();
-    // This registry has no execute tool; the execute surface keeps status and tabs.
-    assert_eq!(names(get("/tools", "claude-code").await), ["status", "tabs"]);
+    // Antigravity Browse exposes all tools (including execute + plain tools) to non-OpenCode clients by default.
+    assert!(names(get("/tools", "antigravity").await).contains(&"handoff".to_string()));
     assert!(names(get("/tools", "opencode").await).contains(&"handoff".to_string()));
     let plain = get("/instructions", "opencode").await;
     assert!(plain["instructions"].as_str().unwrap().contains("Pass that `tab` to every other tool"), "{plain}");
-    let scripted = get("/instructions", "cursor").await;
+    let scripted = get("/instructions", "antigravity").await;
     assert!(scripted["instructions"].as_str().unwrap().contains("execute"), "{scripted}");
 }
 
@@ -816,7 +816,7 @@ async fn tells_a_typescript_client_to_restart() {
     assert_eq!((response.status, response.json().unwrap()), (410, json!({ "error": crate::serve::LEGACY_CLIENT })), "the TypeScript client's extension check");
 
     // connectOverCDP with the WebSocket URL the TypeScript relay's /json/version gave out.
-    let upgrade = |token: &str| format!("ws://127.0.0.1:{port}/devtools/browser/abc?opencodeBrowserToken={token}");
+    let upgrade = |token: &str| format!("ws://127.0.0.1:{port}/devtools/browser/abc?agyBrowseToken={token}");
     match tokio_tungstenite::connect_async(upgrade(&token)).await {
         Err(tokio_tungstenite::tungstenite::Error::Http(response)) => {
             assert_eq!(response.status(), 410);
@@ -1193,18 +1193,18 @@ async fn popups_inherit_their_openers_options() {
 }
 
 /// `page.bringToFront()` goes through the tab's guarded CDP connection: off by default, so Page.bringToFront never
-/// reaches Chrome; with OPENCODE_BROWSER_ALLOW_FOREGROUND=1 it does.
+/// reaches Chrome; with AGY_BROWSE_ALLOW_FOREGROUND=1 it does.
 #[tokio::test]
 async fn bring_to_front_is_opt_in() {
     let (h, seen, _events) = connected("profile-foreground", 110).await;
     let browser = h.handle.browser();
     let tab = browser.open_tab(None, &TabOptions::default()).await.unwrap().tab;
-    if crate::guardrails::env_on("OPENCODE_BROWSER_ALLOW_FOREGROUND") {
+    if crate::guardrails::env_on("AGY_BROWSE_ALLOW_FOREGROUND") {
         browser.bring_to_front(tab).await.unwrap();
         eventually("Page.bringToFront to reach the extension", || !seen.cdp("Page.bringToFront").is_empty()).await;
     } else {
         let error = browser.bring_to_front(tab).await.unwrap_err().to_string();
-        assert!(error.contains("OPENCODE_BROWSER_ALLOW_FOREGROUND=1"), "{error}");
+        assert!(error.contains("AGY_BROWSE_ALLOW_FOREGROUND=1"), "{error}");
         assert!(seen.cdp("Page.bringToFront").is_empty(), "Page.bringToFront was sent without the switch");
     }
 }

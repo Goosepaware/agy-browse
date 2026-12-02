@@ -255,7 +255,7 @@ export type RelaySettings = { humanInput: HumanInput; labs: { pdf: LabToggle }; 
 /** Settings the relay's environment fixes, whatever the status page says (the relay's `relay.settings` answer). */
 export type RelayOverrides = { agentWindow?: "current" | "separate"; humanInput?: HumanInput }
 
-export const STATUS_PORT = "opencode-browser.status"
+export const STATUS_PORT = "agy-browse.status"
 
 export type ToStatusPage =
   | { type: "agents"; state: AgentRelayState }

@@ -9,7 +9,7 @@ export * as DebuggingBarNotice from "./debugging-bar-notice"
 // replace it in place, which can pop and sound it again. Like the other notices this is best effort, since
 // notifications can be turned off for the extension.
 
-const ID = "opencode-browser-debugging-bar"
+const ID = "agy-browse-debugging-bar"
 /** How long after a notice a repeated cancel is the same burst: Chromium detaches one tab at a time, in milliseconds. */
 const BURST_MS = 5_000
 /** When a notice was last created, so the rest of its burst doesn't create it again. */
@@ -42,8 +42,8 @@ async function show() {
   await notifications.create(ID, {
     type: "basic",
     iconUrl: chrome.runtime.getURL("icons/icon-128.png"),
-    title: "browse stopped using your tabs",
-    message: "The debugging bar's button disconnects browse from every tab. Click the browse button on a tab to lend it again.",
+    title: "Antigravity Browse stopped using your tabs",
+    message: "The debugging bar's button disconnects Antigravity Browse from every tab. Click the Antigravity Browse button on a tab to lend it again.",
     requireInteraction: true,
     priority: 2,
   })

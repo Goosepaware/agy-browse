@@ -264,15 +264,15 @@ fn env_key(name: &str) -> Option<&'static str> {
 pub fn definition(name: &str, command: &str, args: &[String], port: Option<u16>) -> Value {
     let mut server = match name {
         "kilo" => json!({ "type": "local", "command": std::iter::once(command.to_owned()).chain(args.iter().cloned()).collect::<Vec<_>>() }),
-        "goose" => json!({ "type": "stdio", "name": "browse", "enabled": true, "cmd": command, "args": args }),
+        "goose" => json!({ "type": "stdio", "name": "agy-browse", "enabled": true, "cmd": command, "args": args }),
         "copilot" => json!({ "type": "local", "command": command, "args": args, "tools": ["*"] }),
-        "vibe" => json!({ "name": "browse", "transport": "stdio", "command": command, "args": args }),
-        "dsh" => json!({ "serverName": "browse", "transport": "stdio", "command": command, "args": args }),
+        "vibe" => json!({ "name": "agy-browse", "transport": "stdio", "command": command, "args": args }),
+        "dsh" => json!({ "serverName": "agy-browse", "transport": "stdio", "command": command, "args": args }),
         "claude" | "vscode" | "cortex" | "droid" | "codebuddy" => json!({ "type": "stdio", "command": command, "args": args }),
         _ => json!({ "command": command, "args": args }),
     };
     if let (Some(port), Some(key)) = (port, env_key(name)) {
-        server[key] = json!({ "OPENCODE_BROWSER_PORT": port.to_string() });
+        server[key] = json!({ "AGY_BROWSE_PORT": port.to_string() });
     }
     server
 }
@@ -296,7 +296,7 @@ pub fn owned(server: &Value) -> bool {
     }
     line[..line.len() - 1].iter().any(|part| {
         let name = Path::new(part).file_name().and_then(|n| n.to_str()).unwrap_or_default();
-        ["browse", "browse.exe", "browse.cmd", "cli.mjs", "opencode-browser.mjs", "opencode-browser"].contains(&name) || part.starts_with("@opencode/browse")
+        ["agy-browse", "agy-browse.exe", "agy-browse.cmd"].contains(&name) || part.starts_with("@antigravity/agy-browse")
     })
 }
 
@@ -401,9 +401,9 @@ fn edit_json(before: &str, key: &str, expected: &Value, remove: bool) -> anyhow:
     if container.is_some_and(|c| !c.is_object()) {
         bail!("{key} is not an object");
     }
-    let (outcome, change) = decide(container.and_then(|c| c.get("browse")), expected, remove);
+    let (outcome, change) = decide(container.and_then(|c| c.get("agy-browse")), expected, remove);
     let after = match change {
-        Some(server) => Some(jsonc::modify(before, &[key, "browse"], server.as_ref())?),
+        Some(server) => Some(jsonc::modify(before, &[key, "agy-browse"], server.as_ref())?),
         None => None,
     };
     Ok((after, outcome))
@@ -474,7 +474,7 @@ fn edit_toml(before: &str, expected: &Value, remove: bool, list: bool) -> anyhow
             bail!("mcp_servers is not a list of tables");
         }
         let entries = doc.get("mcp_servers").and_then(Item::as_array_of_tables);
-        let index = entries.and_then(|a| a.iter().position(|t| t.get("name").and_then(Item::as_str) == Some("browse")));
+        let index = entries.and_then(|a| a.iter().position(|t| t.get("name").and_then(Item::as_str) == Some("agy-browse")));
         let current = index.and_then(|i| entries.and_then(|a| a.get(i))).map(|t| toml_to_json(&Item::Table(t.clone())));
         let (outcome, change) = decide(current.as_ref(), expected, remove);
         let Some(server) = change else { return Ok((None, outcome)) };
@@ -499,7 +499,7 @@ fn edit_toml(before: &str, expected: &Value, remove: bool, list: bool) -> anyhow
     if doc.get("mcp_servers").is_some_and(|i| !i.is_table_like()) {
         bail!("mcp_servers is not a table");
     }
-    let current = doc.get("mcp_servers").and_then(|s| s.get("browse")).map(toml_to_json);
+    let current = doc.get("mcp_servers").and_then(|s| s.get("agy-browse")).map(toml_to_json);
     let (outcome, change) = decide(current.as_ref(), expected, remove);
     let Some(server) = change else { return Ok((None, outcome)) };
     if doc.get("mcp_servers").is_none() {
@@ -510,19 +510,19 @@ fn edit_toml(before: &str, expected: &Value, remove: bool, list: bool) -> anyhow
     let servers = &mut doc["mcp_servers"];
     match server {
         None => {
-            servers.as_table_like_mut().context("mcp_servers")?.remove("browse");
+            servers.as_table_like_mut().context("mcp_servers")?.remove("agy-browse");
         }
         Some(server) => match servers {
-            Item::Table(servers) => match servers.get_mut("browse") {
+            Item::Table(servers) => match servers.get_mut("agy-browse") {
                 Some(Item::Table(table)) => fill(table, &server),
                 _ => {
                     let mut table = Table::new();
                     fill(&mut table, &server);
-                    servers.insert("browse", Item::Table(table));
+                    servers.insert("agy-browse", Item::Table(table));
                 }
             },
             Item::Value(toml_edit::Value::InlineTable(servers)) => {
-                servers.insert("browse", json_to_toml(&server));
+                servers.insert("agy-browse", json_to_toml(&server));
             }
             _ => bail!("mcp_servers is not a table"),
         },
@@ -574,13 +574,13 @@ fn edit_yaml(before: &str, key: &str, expected: &Value, remove: bool) -> anyhow:
         Some(serde_yaml::Value::Mapping(m)) => Some(m),
         Some(_) => return Err(invalid()),
     };
-    let current = container.and_then(|c| c.get("browse")).map(|v| serde_json::to_value(v).unwrap_or(Value::Null));
+    let current = container.and_then(|c| c.get("agy-browse")).map(|v| serde_json::to_value(v).unwrap_or(Value::Null));
     let (outcome, change) = decide(current.as_ref(), expected, remove);
     let Some(server) = change else { return Ok((None, outcome)) };
     let rendered = match &server {
         Some(server) => {
             let mut entry = serde_yaml::Mapping::new();
-            entry.insert("browse".into(), serde_yaml::to_value(server)?);
+            entry.insert("agy-browse".into(), serde_yaml::to_value(server)?);
             serde_yaml::to_string(&entry)?
         }
         None => String::new(),
@@ -612,7 +612,7 @@ fn edit_yaml(before: &str, key: &str, expected: &Value, remove: bool) -> anyhow:
             if !value.is_empty() {
                 out[at] = format!("{key}:");
             }
-            let browse = (at + 1..end).find(|&i| indent_of(lines[i]) == indent && lines[i].trim_start().strip_prefix("browse").is_some_and(|r| r.trim_start().starts_with(':')));
+            let browse = (at + 1..end).find(|&i| indent_of(lines[i]) == indent && lines[i].trim_start().strip_prefix("agy-browse").is_some_and(|r| r.trim_start().starts_with(':')));
             match browse {
                 Some(start) => {
                     let stop = block_end(&lines, start, indent);
@@ -637,10 +637,10 @@ fn edit_yaml(before: &str, key: &str, expected: &Value, remove: bool) -> anyhow:
         let servers = entry.as_mapping_mut().ok_or_else(invalid)?;
         match &server {
             Some(server) => {
-                servers.insert("browse".into(), serde_yaml::to_value(server)?);
+                servers.insert("agy-browse".into(), serde_yaml::to_value(server)?);
             }
             None => {
-                servers.remove("browse");
+                servers.remove("agy-browse");
             }
         }
     }
@@ -663,29 +663,29 @@ fn edit_yaml(before: &str, key: &str, expected: &Value, remove: bool) -> anyhow:
 pub fn current(location: &Location) -> Option<Value> {
     let text = std::fs::read_to_string(&location.file).ok()?;
     match format(location.name) {
-        Format::Json(key) => jsonc::parse(&text).ok()?.get(key)?.get("browse").cloned(),
+        Format::Json(key) => jsonc::parse(&text).ok()?.get(key)?.get("agy-browse").cloned(),
         Format::Toml => {
             let doc: toml_edit::DocumentMut = text.parse().ok()?;
-            doc.get("mcp_servers")?.get("browse").map(toml_to_json)
+            doc.get("mcp_servers")?.get("agy-browse").map(toml_to_json)
         }
         Format::TomlList => {
             let doc: toml_edit::DocumentMut = text.parse().ok()?;
             let list = doc.get("mcp_servers")?.as_array_of_tables()?;
-            list.iter().find(|t| t.get("name").and_then(toml_edit::Item::as_str) == Some("browse")).map(|t| toml_to_json(&toml_edit::Item::Table(t.clone())))
+            list.iter().find(|t| t.get("name").and_then(toml_edit::Item::as_str) == Some("agy-browse")).map(|t| toml_to_json(&toml_edit::Item::Table(t.clone())))
         }
-        Format::Yaml(key) => serde_json::to_value(yaml_value(&text).ok()?.get(key)?.get("browse")?).ok(),
+        Format::Yaml(key) => serde_json::to_value(yaml_value(&text).ok()?.get(key)?.get("agy-browse")?).ok(),
         Format::Dsh => crate::dsh::read(&text),
     }
 }
 
 /// The MCP entry most stdio clients take, for an agent install doesn't know.
 pub fn manual_entry(command: &[String], port: Option<u16>) -> String {
-    let (program, args) = command.split_first().map_or(("browse", &[][..]), |(p, a)| (p.as_str(), a));
+    let (program, args) = command.split_first().map_or(("agy-browse", &[][..]), |(p, a)| (p.as_str(), a));
     let mut server = json!({ "command": program, "args": args });
     if let Some(port) = port {
-        server["env"] = json!({ "OPENCODE_BROWSER_PORT": port.to_string() });
+        server["env"] = json!({ "AGY_BROWSE_PORT": port.to_string() });
     }
-    format!("{{\n  \"mcpServers\": {{\n    \"browse\": {}\n  }}\n}}", serde_json::to_string(&server).unwrap_or_default())
+    format!("{{\n  \"mcpServers\": {{\n    \"agy-browse\": {}\n  }}\n}}", serde_json::to_string(&server).unwrap_or_default())
 }
 
 #[cfg(test)]
@@ -846,11 +846,11 @@ mod tests {
         let codex = loc("codex", dir.join("codex/config.toml"));
         assert_eq!(edit(&codex, &command("/bin/browse"), false, Some(20000)).unwrap(), Edit::Added);
         let text = std::fs::read_to_string(&codex.file).unwrap();
-        assert_eq!(text, "[mcp_servers.browse]\ncommand = \"/bin/browse\"\nargs = [\"mcp\"]\n\n[mcp_servers.browse.env]\nOPENCODE_BROWSER_PORT = \"20000\"\n");
+        assert_eq!(text, "[mcp_servers.browse]\ncommand = \"/bin/browse\"\nargs = [\"mcp\"]\n\n[mcp_servers.browse.env]\nAGY_BROWSE_PORT = \"20000\"\n");
         // The same port again changes nothing; a different one updates it; no port leaves it.
         assert_eq!(edit(&codex, &command("/bin/browse"), false, Some(20000)).unwrap(), Edit::Unchanged);
         assert_eq!(edit(&codex, &command("/bin/browse"), false, Some(20001)).unwrap(), Edit::Updated);
-        assert!(std::fs::read_to_string(&codex.file).unwrap().contains("OPENCODE_BROWSER_PORT = \"20001\""));
+        assert!(std::fs::read_to_string(&codex.file).unwrap().contains("AGY_BROWSE_PORT = \"20001\""));
         assert_eq!(edit(&codex, &command("/bin/browse"), false, None).unwrap(), Edit::Unchanged);
 
         // A JSON entry with the user's own env keeps it and gains the port.
@@ -858,18 +858,18 @@ mod tests {
         std::fs::write(&claude.file, r#"{"mcpServers":{"browse":{"type":"stdio","command":"/bin/browse","args":["mcp"],"env":{"MINE":"1"}}}}"#).unwrap();
         assert_eq!(edit(&claude, &command("/bin/browse"), false, Some(20000)).unwrap(), Edit::Updated);
         let parsed = jsonc::parse(&std::fs::read_to_string(&claude.file).unwrap()).unwrap();
-        assert_eq!(parsed["mcpServers"]["browse"]["env"], json!({ "MINE": "1", "OPENCODE_BROWSER_PORT": "20000" }));
+        assert_eq!(parsed["mcpServers"]["browse"]["env"], json!({ "MINE": "1", "AGY_BROWSE_PORT": "20000" }));
         assert_eq!(edit(&claude, &command("/bin/browse"), false, Some(20000)).unwrap(), Edit::Unchanged);
 
         // Goose's envs, Kilo's environment.
         let goose = loc("goose", dir.join("goose.yaml"));
         assert_eq!(edit(&goose, &command("/bin/browse"), false, Some(20000)).unwrap(), Edit::Added);
         let parsed: serde_yaml::Value = serde_yaml::from_str(&std::fs::read_to_string(&goose.file).unwrap()).unwrap();
-        assert_eq!(parsed["extensions"]["browse"]["envs"]["OPENCODE_BROWSER_PORT"].as_str(), Some("20000"));
+        assert_eq!(parsed["extensions"]["browse"]["envs"]["AGY_BROWSE_PORT"].as_str(), Some("20000"));
         let kilo = loc("kilo", dir.join("kilo.json"));
         assert_eq!(edit(&kilo, &command("/bin/browse"), false, Some(20000)).unwrap(), Edit::Added);
         let parsed = jsonc::parse(&std::fs::read_to_string(&kilo.file).unwrap()).unwrap();
-        assert_eq!(parsed["mcp"]["browse"]["environment"], json!({ "OPENCODE_BROWSER_PORT": "20000" }));
+        assert_eq!(parsed["mcp"]["browse"]["environment"], json!({ "AGY_BROWSE_PORT": "20000" }));
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -894,7 +894,7 @@ mod tests {
     fn manual_entry_carries_a_pinned_port() {
         let entry = manual_entry(&command("/home/u/.local/bin/browse"), Some(20000));
         let parsed = jsonc::parse(&entry).unwrap();
-        assert_eq!(parsed["mcpServers"]["browse"]["env"], json!({ "OPENCODE_BROWSER_PORT": "20000" }));
+        assert_eq!(parsed["mcpServers"]["browse"]["env"], json!({ "AGY_BROWSE_PORT": "20000" }));
         let parsed = jsonc::parse(&manual_entry(&command("/bin/browse"), None)).unwrap();
         assert!(parsed["mcpServers"]["browse"].get("env").is_none());
     }

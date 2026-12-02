@@ -55,7 +55,7 @@ export function RelayForm(props: { relay: Relay; help?: boolean; remote?: boolea
               setEdited(true)
               setAddress(event.currentTarget.value)
             }}
-            placeholder={props.remote ? "100.64.0.1 or devbox" : "localhost:19988"}
+            placeholder={props.remote ? "100.64.0.1 or devbox" : "localhost:19888"}
             autocomplete="off"
             spellcheck={false}
           />

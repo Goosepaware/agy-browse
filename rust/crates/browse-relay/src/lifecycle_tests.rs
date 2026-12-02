@@ -156,7 +156,7 @@ async fn popup_from_busy_lent_tab_marks_debugger_attach_as_agent() {
     assert_eq!(attach["params"]["agent"], json!(true), "busy lent popup must ask extension to track it: {attach}");
 }
 
-/// A direct TTL like the one from OPENCODE_BROWSER_IDLE_TAB_TTL_MS (passed to `reap_idle` the way the relay does)
+/// A direct TTL like the one from AGY_BROWSE_IDLE_TAB_TTL_MS (passed to `reap_idle` the way the relay does)
 /// covers direct tabs only: 0 (`None`) never, and a time closes past it. Lent extension tabs without a pushed
 /// `idleMinutes` fall back to `settings.get` and follow their browser's setting rather than the env var.
 #[tokio::test]

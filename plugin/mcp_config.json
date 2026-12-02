@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "agy-browse": {
+      "command": "agy-browse",
+      "args": ["mcp"]
+    }
+  }
+}

@@ -3,10 +3,10 @@
 use std::collections::HashSet;
 
 /// The chrome-extension origins allowed to open the extension socket: the unpacked build, the store item, and
-/// OPENCODE_BROWSER_EXTENSION_ORIGINS (comma or space separated, bare chrome-extension:// origins only).
+/// AGY_BROWSE_EXTENSION_ORIGINS (comma or space separated, bare chrome-extension:// origins only).
 pub fn allowed_extension_origins() -> HashSet<String> {
     let mut origins: HashSet<String> = [crate::protocol::stable_unpacked_origin(), format!("chrome-extension://{}", crate::protocol::store_id())].into();
-    if let Ok(raw) = std::env::var("OPENCODE_BROWSER_EXTENSION_ORIGINS") {
+    if let Ok(raw) = std::env::var("AGY_BROWSE_EXTENSION_ORIGINS") {
         for token in raw.split(|c: char| c == ',' || c.is_whitespace()) {
             let value = token.trim();
             let id = value.strip_prefix("chrome-extension://").unwrap_or("");
@@ -93,12 +93,12 @@ mod tests {
 
     #[test]
     fn host_headers() {
-        assert!(validate_host_header(Some("127.0.0.1:19988"), "127.0.0.1", 19988).is_ok());
-        assert!(validate_host_header(Some("localhost"), "127.0.0.1", 19988).is_ok());
-        assert!(validate_host_header(Some("[::1]:19988"), "127.0.0.1", 19988).is_ok());
-        assert!(validate_host_header(Some("evil.com:19988"), "127.0.0.1", 19988).is_err());
-        assert!(validate_host_header(Some("127.0.0.1:1"), "127.0.0.1", 19988).is_err());
-        assert!(validate_host_header(None, "127.0.0.1", 19988).is_err());
+        assert!(validate_host_header(Some("127.0.0.1:19888"), "127.0.0.1", 19888).is_ok());
+        assert!(validate_host_header(Some("localhost"), "127.0.0.1", 19888).is_ok());
+        assert!(validate_host_header(Some("[::1]:19888"), "127.0.0.1", 19888).is_ok());
+        assert!(validate_host_header(Some("evil.com:19888"), "127.0.0.1", 19888).is_err());
+        assert!(validate_host_header(Some("127.0.0.1:1"), "127.0.0.1", 19888).is_err());
+        assert!(validate_host_header(None, "127.0.0.1", 19888).is_err());
     }
 
     #[test]

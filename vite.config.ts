@@ -10,8 +10,8 @@ export default defineConfig(({ mode }) => ({
   // OPENCODE_BROWSER_TEST_HOOKS=1 builds the stress harness's hooks in (src/background/index.ts); without it they're
   // compiled out, so a release never carries them.
   define: {
-    __OPENCODE_BROWSER_BUILD__: JSON.stringify(process.env.OPENCODE_BROWSER_BUILD ?? new Date().toISOString()),
-    __OPENCODE_BROWSER_TEST_HOOKS__: JSON.stringify(process.env.OPENCODE_BROWSER_TEST_HOOKS === "1"),
+    __OPENCODE_BROWSER_BUILD__: JSON.stringify(process.env.AGY_BROWSE_BUILD ?? new Date().toISOString()),
+    __OPENCODE_BROWSER_TEST_HOOKS__: JSON.stringify(process.env.AGY_BROWSE_TEST_HOOKS === "1"),
   },
   // The onboarding and settings pages are Solid, with @opencode/ui; everything they use is bundled (MV3 runs no
   // remote code).

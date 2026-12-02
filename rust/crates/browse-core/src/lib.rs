@@ -453,8 +453,8 @@ pub struct ToolCallRequest {
     pub arguments: Value,
 }
 
-pub const CLIENT_HEADER: &str = "OpenCode-Browser-Client";
-pub const CALL_HEADER: &str = "OpenCode-Browser-Call";
+pub const CLIENT_HEADER: &str = "Agy-Browse-Client";
+pub const CALL_HEADER: &str = "Agy-Browse-Call";
 
 #[cfg(test)]
 mod tests {

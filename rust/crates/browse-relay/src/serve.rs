@@ -39,7 +39,7 @@ const DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Clone)]
 pub struct ServeOptions {
-    /// Listen here, with no fallback. None: OPENCODE_BROWSER_PORT, else 19988 falling back to 19990–19997.
+    /// Listen here, with no fallback. None: AGY_BROWSE_PORT, else 19988 falling back to 19990–19997.
     pub port: Option<u16>,
     pub paths: Paths,
     pub version: String,
@@ -49,7 +49,7 @@ pub struct ServeOptions {
     /// Test-only: the ports an unpinned relay tries.
     pub port_candidates: Option<Vec<u16>>,
     /// Where to look for Firefox-family apps, for `nextStep`. The default looks at this computer, except in this
-    /// crate's tests and with OPENCODE_BROWSER_FIREFOX_DISCOVERY=0.
+    /// crate's tests and with AGY_BROWSE_FIREFOX_DISCOVERY=0.
     pub firefox: Option<crate::firefox::Discovery>,
     /// The Chrome-family browsers here with browse enabled, to name a local browser that says it is Chrome (Helium
     /// does, on purpose). None: the extension's word is kept.
@@ -57,7 +57,7 @@ pub struct ServeOptions {
 }
 
 fn default_firefox() -> Option<crate::firefox::Discovery> {
-    let off = matches!(std::env::var("OPENCODE_BROWSER_FIREFOX_DISCOVERY").as_deref().map(str::trim), Ok("0" | "false" | "off"));
+    let off = matches!(std::env::var("AGY_BROWSE_FIREFOX_DISCOVERY").as_deref().map(str::trim), Ok("0" | "false" | "off"));
     (!cfg!(test) && !off).then(crate::firefox::Discovery::system)
 }
 
@@ -269,7 +269,7 @@ async fn run(relay: Arc<Relay>, listener: TcpListener) {
 /// uninstall test sees the writes a client that only waits for /version would miss.
 #[cfg(debug_assertions)]
 fn test_shutdown_delay() -> Option<Duration> {
-    std::env::var("OPENCODE_BROWSER_TEST_SHUTDOWN_DELAY_MS").ok()?.trim().parse::<u64>().ok().filter(|ms| *ms > 0).map(Duration::from_millis)
+    std::env::var("AGY_BROWSE_TEST_SHUTDOWN_DELAY_MS").ok()?.trim().parse::<u64>().ok().filter(|ms| *ms > 0).map(Duration::from_millis)
 }
 
 /// Release builds never delay shutdown for tests.
@@ -587,7 +587,7 @@ async fn answer(relay: Arc<Relay>, peer: SocketAddr, request: &mut Request<Incom
 /// before the update keeps running the old build until it is restarted.
 pub const LEGACY_CLIENT: &str = "browse was updated to a new version, but this browse MCP server is the old one still running, so it can't use the browser until it restarts. If you are running in OpenCode, reconnect it yourself and retry: run `opencode api post /api/experimental/mcp/browse/disconnect`, then `opencode api post /api/experimental/mcp/browse/connect`, from this project's directory (use opencode-browser instead of browse if that is the server's name in the config); if that fails, tell the user to restart OpenCode. In any other app, tell the user browse was updated and how to restart it there: in Claude Code, run /mcp, pick browse and choose Reconnect; in Codex, quit and start codex again (it starts MCP servers with each session); in Cursor, turn browse off and on under Settings > MCP; anywhere else, restart the browse MCP server or the app. The new version's tools replace these after the restart.";
 
-const LEGACY_TOKEN_PARAM: &str = "opencodeBrowserToken";
+const LEGACY_TOKEN_PARAM: &str = "agyBrowseToken";
 
 /// The TypeScript relay's HTTP API (cli/src/http-api.ts) and its CDP WebSocket (/devtools/browser/<id>), which this
 /// relay doesn't serve.
@@ -629,7 +629,7 @@ tokio::task_local! {
     pub static CALL: u64;
     /// The running call's tool name.
     pub static TOOL: String;
-    /// The process that made the running call (OpenCode-Browser-Client-Pid).
+    /// The process that made the running call (Agy-Browse-Client-Pid).
     pub static CLIENT: Option<u32>;
 }
 
@@ -853,7 +853,7 @@ async fn extension_idle_ttl(relay: &Arc<Relay>, link_key: &str, fallback: Option
 }
 
 /// Tabs the relay itself owns idle cleanup for: directly driven tabs close or release past `direct_ttl`
-/// (OPENCODE_BROWSER_IDLE_TAB_TTL_MS, None for never), and lent extension tabs detach back to the user past their
+/// (AGY_BROWSE_IDLE_TAB_TTL_MS, None for never), and lent extension tabs detach back to the user past their
 /// browser's `idleMinutes` setting. Agent-opened extension tabs are closed by the extension's own `TabCleanup` alarm,
 /// which sees active/audible/pinned/ungrouped state in Chrome.
 pub(crate) async fn reap_idle(relay: &Arc<Relay>, direct_ttl: Option<Duration>) {
@@ -886,7 +886,7 @@ pub(crate) async fn reap_idle(relay: &Arc<Relay>, direct_ttl: Option<Duration>) 
 
 /// Keepalive pings, idle tabs and calls whose client exited.
 async fn housekeeping(relay: Arc<Relay>) {
-    let keepalive = std::env::var("OPENCODE_BROWSER_KEEPALIVE_MS").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(20_000);
+    let keepalive = std::env::var("AGY_BROWSE_KEEPALIVE_MS").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(20_000);
     let started = Instant::now();
     let (mut last_ping, mut last_reap, mut last_orphans, mut last_memory) = (started, started, started, started);
     let mut interval = tokio::time::interval(Duration::from_secs(1));

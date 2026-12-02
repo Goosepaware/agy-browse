@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "OpenCode Browse",
-  "description": "Lets your coding agent use your real browser: open and drive tabs, take screenshots, and hand logins back to you.",
-  "version": "0.1.5",
+  "name": "Antigravity Browse",
+  "description": "Lets Antigravity use your real browser: open and drive tabs, take screenshots, capture network traffic, and hand logins back to you.",
+  "version": "0.1.0",
   "minimum_chrome_version": "125",
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjWdgsBDUPCHO2u5bq3/Us1sLm+kiehLZBL0HIu3stwivGW+bgCDsD8KAEMFJcY04u3iudffTeEGdEe8pQfL7BSNRvyslszmvJrsoP7bVUKXrnRTw3CUsRjnwbqMoMElwegiCFUXPnqQ9ZeA2NGEhmWMyDXqqZxOo0z2q66GTgz9McbXOBK2QXYBPjUWxud814wSrE1lIQ2G58nQVeZenI3/PXZ4f1SACn6SdkiCR44NZwz89I1ISxftongLDED/1dlnivqJBzAtN1s2i+jWplLtOmLJJkh1LQ2jP3gWvYY1zT2RHJIw874SSrrhFt4Hguvo/L0Ge7ixvGp5tDAP2wwIDAQAB",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv6zUptf4y+aLLPBchVAOoU73/MdIWc/lMFbZQIVnYglD1QMlgv5icarKGnUXCjbqprlntuv7n7281aD0pmtJNA8e2j6SQW+kZxgPZChaII6Gd4XvH8JKJ1nef4O53gcXruE/bWeuWkwQ3L3PfLVLNJzRBtwYYLv/dcWxZfF3wMHm0u1/a4GjDBECe3cFLs9GlKNE62F5Jxte1lvPpXYg37wgzG+F2z/HXj/sbrtj0dNYACXSE82TnvJ1RPK6ASOK2UoE2CxrzU5ApVwFtN+La0P51RWp7WWxeOkRDU5iZm5ShrI7t3+UN1NiPkrrelrRB42JAMMEVIhQ8AmxxjLCTwIDAQAB",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -12,7 +12,7 @@
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "OpenCode Browse · Click to let agents use this tab",
+    "default_title": "Antigravity Browse · Click to let Antigravity use this tab",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png"

@@ -201,9 +201,9 @@ pub fn classify(probe: &Probe) -> Option<Detection> {
     None
 }
 
-/// How long browse waits for a non-interactive challenge to clear (OPENCODE_BROWSER_CHALLENGE_WAIT_MS, 0 to 60000).
+/// How long browse waits for a non-interactive challenge to clear (AGY_BROWSE_CHALLENGE_WAIT_MS, 0 to 60000).
 pub fn wait_ms() -> u64 {
-    std::env::var("OPENCODE_BROWSER_CHALLENGE_WAIT_MS").ok().and_then(|v| v.parse::<u64>().ok()).filter(|v| *v <= 60_000).unwrap_or(15_000)
+    std::env::var("AGY_BROWSE_CHALLENGE_WAIT_MS").ok().and_then(|v| v.parse::<u64>().ok()).filter(|v| *v <= 60_000).unwrap_or(15_000)
 }
 
 async fn probe(page: &Arc<TabPage>) -> Option<Option<Probe>> {

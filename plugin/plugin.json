@@ -1,0 +1,12 @@
+{
+  "name": "agy-browse",
+  "displayName": "Antigravity Browse",
+  "version": "0.1.0",
+  "description": "Drive your real Chrome-family browser (tabs, logins, extensions) via the standalone Antigravity Browse relay and Chromium extension, with Playwright-style scripts, snapshots, screenshots, network capture, and human handoffs.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Check agy-browse status and show connected Chrome tabs",
+    "Open Hacker News in my real Chrome browser and summarize the top 5 stories",
+    "Inspect the active tab I lent to Antigravity Browse and capture any console or network errors"
+  ]
+}

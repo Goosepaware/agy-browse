@@ -423,7 +423,7 @@ pub struct CallTracker {
     pub stopped: HashMap<u64, String>,
     /// Keys of calls cancelled before they reached the relay (POST /tools/cancel won the race), and when.
     pub cancelled: HashMap<String, Instant>,
-    /// Every client process that has called (OpenCode-Browser-Client-Pid), while it lives.
+    /// Every client process that has called (Agy-Browse-Client-Pid), while it lives.
     pub clients: HashSet<u32>,
     /// Chosen ids (`work-mail`) a `tabs new` is opening right now, so two calls can't open two tabs for one id.
     pub reserved_chosen: HashMap<String, Instant>,
@@ -768,7 +768,7 @@ pub struct Relay {
     pub file_roots: Vec<PathBuf>,
     pub auto_update: Option<AutoUpdateStatus>,
     /// Idle cleanup for directly driven tabs, or a lent tab on an extension too old to report its setting
-    /// (OPENCODE_BROWSER_IDLE_TAB_TTL_MS, the idle close setting's 10 minute default when unset; None: never).
+    /// (AGY_BROWSE_IDLE_TAB_TTL_MS, the idle close setting's 10 minute default when unset; None: never).
     /// Lent extension tabs follow their browser's idleMinutes setting (`serve::reap_idle`); agent-opened extension
     /// tabs are closed by the extension's own `TabCleanup` alarm.
     pub idle_tab_ttl: Option<Duration>,
@@ -851,7 +851,7 @@ impl Relay {
             origins: crate::origins::allowed_extension_origins(),
             file_roots,
             auto_update: config.auto_update,
-            idle_tab_ttl: env_ms("OPENCODE_BROWSER_IDLE_TAB_TTL_MS", DEFAULT_IDLE_TTL_MS),
+            idle_tab_ttl: env_ms("AGY_BROWSE_IDLE_TAB_TTL_MS", DEFAULT_IDLE_TTL_MS),
             state: Mutex::new(State {
                 links: Vec::new(),
                 drivers: Vec::new(),
@@ -1171,13 +1171,13 @@ pub fn navigate_detached_message(url: &str) -> String {
     )
 }
 
-/// Folders tools may read and write: the temp folders and OPENCODE_BROWSER_FILE_ROOTS (path-list separated).
+/// Folders tools may read and write: the temp folders and AGY_BROWSE_FILE_ROOTS (path-list separated).
 pub fn file_roots() -> Vec<PathBuf> {
     let mut roots = vec![std::env::temp_dir()];
     if cfg!(unix) {
         roots.push(PathBuf::from("/tmp"));
     }
-    if let Some(extra) = std::env::var_os("OPENCODE_BROWSER_FILE_ROOTS") {
+    if let Some(extra) = std::env::var_os("AGY_BROWSE_FILE_ROOTS") {
         roots.extend(std::env::split_paths(&extra).filter(|p| p.is_absolute()));
     }
     let mut out: Vec<PathBuf> = Vec::new();

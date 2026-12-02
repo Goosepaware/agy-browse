@@ -15,19 +15,19 @@ export const extensionCapabilityTabWindows = "tab-windows"
 /** The extension can hold a tab past its own idle cleanup (`tabs.keepOpen`, `keepOpen` on `tabs.create`). */
 export const extensionCapabilityKeepOpen = "keep-open"
 
-export const unpackedExtensionId = "afeafocngkodbmaipcngoamamfmekgfo"
-export const unpackedReloadAdvice = "Reload browse on your browser's extensions page (↻)."
+export const unpackedExtensionId = "gknoikccmidhheeehmkjcjbmeoiaaled"
+export const unpackedReloadAdvice = "Reload Antigravity Browse on your browser's extensions page (↻)."
 // A close reason, not an RPC. Older workers just see extension-older; newer workers verify the build locally.
 export const checkoutReloadPrefix = "Extension protocol incompatible: extension-older; reload "
 
 /** The relay's default port (rust/crates/browse-relay/src/protocol.rs DEFAULT_PORT). */
-export const defaultRelayPort = 19988
+export const defaultRelayPort = 19888
 
 /**
- * The ports an unpinned relay falls back to when another program holds 19988, in the order it tries them. Must match
- * rust/crates/browse-relay/src/protocol.rs FALLBACK_PORTS (19989 is Browser Control's, so it is skipped there and here).
+ * The ports an unpinned relay falls back to when another program holds 19888, in the order it tries them. Must match
+ * rust/crates/browse-relay/src/protocol.rs FALLBACK_PORTS.
  */
-export const relayFallbackPorts = [19990, 19991, 19992, 19993, 19994, 19995, 19996, 19997] as const
+export const relayFallbackPorts = [19890, 19891, 19892, 19893, 19894, 19895, 19896, 19897] as const
 
 /** Every port a browse relay can listen on, in the order the extension dials and scans them. */
 export const relayPorts: readonly number[] = [defaultRelayPort, ...relayFallbackPorts]

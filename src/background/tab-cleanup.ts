@@ -14,7 +14,7 @@ type Tracked = { touched: number; keepOpen?: boolean; released?: boolean }
 
 const STORAGE_KEY = "tabCleanup"
 const SESSION_KEY = "tabCleanupSession"
-const ALARM = "opencode-browser-tab-cleanup"
+const ALARM = "agy-browse-tab-cleanup"
 
 const tracked = new Map<number, Tracked>()
 /** Tabs a close is ungrouping; their group-change event must not drop idle tracking. */

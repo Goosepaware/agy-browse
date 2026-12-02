@@ -70,12 +70,12 @@ fn asked_for_help(command: &str, args: &[String]) -> bool {
     COMMANDS.contains(&command) && args.iter().take_while(|arg| arg.as_str() != "--").any(|arg| arg == "--help" || arg == "-h")
 }
 
-const HELP: &str = "browse lets your AI agents use your real browser: Chrome-family browsers through the browse extension, and
-Firefox-family browsers through WebDriver BiDi (beta).
+const HELP: &str = "agy-browse (Antigravity Browse) lets Antigravity use your real browser: Chrome-family browsers through the
+Antigravity Browse extension, and Firefox-family browsers through WebDriver BiDi (beta).
 
 SETUP
-  install                     Install browse, add it to your agents and connect the extension
-    -a, --agent <name>...     Set up these agents without asking (opencode, claude, codex, cursor, ...; '*' for
+  install                     Install agy-browse, add it to your agents and connect the extension
+    -a, --agent <name>...     Set up these agents without asking (antigravity, opencode, claude, codex, ...; '*' for
                               all, 'none' to print the MCP entry instead)
     -y, --yes                 Set up every agent found on this computer without asking
     --remote                  The browser is on another computer: open the relay to the network and print its
@@ -101,7 +101,7 @@ SETUP
   set hostname <127.0.0.1|0.0.0.0>
                               Who can reach the relay: this computer only (default), or other computers too
   update [--check]            Update now, or only check
-    --mode <on|notify|off>    Automatic updates (OPENCODE_BROWSER_AUTO_UPDATE overrides)
+    --mode <on|notify|off>    Automatic updates (AGY_BROWSE_AUTO_UPDATE overrides)
   status [--json]             Setup, relay and extension state
   uninstall                   Remove browse from your agents, stop the relay and delete its files
   version                     Print the version

@@ -113,13 +113,13 @@ fn plan(locations: &[Location], flags: &Flags, tty: bool, caller: Option<&'stati
         return (false, detected);
     }
     if !tty {
-        // Nothing says which agent asked: OpenCode stays the default.
-        return (false, detected.into_iter().filter(|n| *n == "opencode").collect());
+        // Nothing says which agent asked: Antigravity stays the default.
+        return (false, detected.into_iter().filter(|n| *n == "antigravity").collect());
     }
     let initial = remembered.unwrap_or_else(|| {
         let mut initial = detected;
-        if !initial.contains(&"opencode") {
-            initial.insert(0, "opencode");
+        if !initial.contains(&"antigravity") {
+            initial.insert(0, "antigravity");
         }
         initial
     });
@@ -157,7 +157,7 @@ fn needs_node(file: &Path) -> bool {
 
 /// Whether `file` is a browse executable: it answers `--version` with a version.
 fn is_browse(file: &Path) -> bool {
-    let output = std::process::Command::new(file).arg("--version").env("OPENCODE_BROWSER_AUTOSTART", "0").stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output();
+    let output = std::process::Command::new(file).arg("--version").env("AGY_BROWSE_AUTOSTART", "0").stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null()).output();
     output.is_ok_and(|o| {
         let text = String::from_utf8_lossy(&o.stdout);
         let text = text.trim();

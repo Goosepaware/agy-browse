@@ -194,14 +194,14 @@ impl Scene {
             "BUN_INSTALL",
             "PNPM_HOME",
             "VOLTA_HOME",
-            "OPENCODE_BROWSER_NPM_NODE",
-            "OPENCODE_BROWSER_NPM_BUN",
-            "OPENCODE_BROWSER_NPM_USER_AGENT",
-            "OPENCODE_BROWSER_NPM_EXECPATH",
-            "OPENCODE_BROWSER_NPM_LAUNCHER",
-            "OPENCODE_BROWSER_AUTO_UPDATE",
-            "OPENCODE_BROWSER_UPDATE_CHECK",
-            "OPENCODE_BROWSER_AUTO_UPDATE_INTERVAL_MS",
+            "AGY_BROWSE_NPM_NODE",
+            "AGY_BROWSE_NPM_BUN",
+            "AGY_BROWSE_NPM_USER_AGENT",
+            "AGY_BROWSE_NPM_EXECPATH",
+            "AGY_BROWSE_NPM_LAUNCHER",
+            "AGY_BROWSE_AUTO_UPDATE",
+            "AGY_BROWSE_UPDATE_CHECK",
+            "AGY_BROWSE_AUTO_UPDATE_INTERVAL_MS",
             "XDG_DATA_HOME",
             "XDG_CONFIG_HOME",
             "XDG_BIN_HOME",
@@ -210,11 +210,11 @@ impl Scene {
         }
         command
             .env("HOME", &self.home)
-            .env("OPENCODE_BROWSER_HOME", self.home.join(".browse"))
-            .env("OPENCODE_BROWSER_PORT", port.to_string())
-            .env("OPENCODE_BROWSER_AUTOSTART", "0")
-            .env("OPENCODE_BROWSER_RELEASE_SERVICE", service)
-            .env("OPENCODE_BROWSER_NPM_REGISTRY", REGISTRY);
+            .env("AGY_BROWSE_HOME", self.home.join(".browse"))
+            .env("AGY_BROWSE_PORT", port.to_string())
+            .env("AGY_BROWSE_AUTOSTART", "0")
+            .env("AGY_BROWSE_RELEASE_SERVICE", service)
+            .env("AGY_BROWSE_NPM_REGISTRY", REGISTRY);
     }
 
     /// `status --json`: the install it found and its "Updates:" line.
@@ -242,7 +242,7 @@ impl Scene {
         let mut check = Command::new(binary);
         check.args(["update", "--check"]);
         self.isolate(&mut check, &service, port);
-        check.env("PATH", &path).env("OPENCODE_BROWSER_NPM_LAUNCHER", launcher);
+        check.env("PATH", &path).env("AGY_BROWSE_NPM_LAUNCHER", launcher);
         let check = run_output(&mut check);
         assert!(String::from_utf8_lossy(&check.stdout).contains(&format!("browse {NEXT} is available")), "{check:?}");
         assert!(!self.calls.exists(), "--check doesn't install");
@@ -251,11 +251,11 @@ impl Scene {
         self.isolate(&mut serve, &service, port);
         serve
             .arg("serve")
-            .env("OPENCODE_BROWSER_MANAGED_RELAY", "1")
-            .env("OPENCODE_BROWSER_AUTO_UPDATE_INTERVAL_MS", "200")
-            .env("OPENCODE_BROWSER_AUTO_UPDATE_QUIET_MS", "0")
+            .env("AGY_BROWSE_MANAGED_RELAY", "1")
+            .env("AGY_BROWSE_AUTO_UPDATE_INTERVAL_MS", "200")
+            .env("AGY_BROWSE_AUTO_UPDATE_QUIET_MS", "0")
             .env("PATH", &path)
-            .env("OPENCODE_BROWSER_NPM_LAUNCHER", launcher)
+            .env("AGY_BROWSE_NPM_LAUNCHER", launcher)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
@@ -316,7 +316,7 @@ fn npx_run_checks_the_release_service() {
     let mut update = Command::new(&binary);
     update.arg("update");
     scene.isolate(&mut update, &service, port);
-    update.env("OPENCODE_BROWSER_NPM_LAUNCHER", &launcher);
+    update.env("AGY_BROWSE_NPM_LAUNCHER", &launcher);
     let update = run_output(&mut update);
     assert!(String::from_utf8_lossy(&update.stdout).contains(&format!("browse {NEXT} is out")), "{update:?}");
     scene.requests_are(&requests, "npx");
@@ -365,11 +365,11 @@ fn npm_global_install_waits_quietly_when_npm_lags_the_release() {
     scene.isolate(&mut serve, &service, port);
     serve
         .arg("serve")
-        .env("OPENCODE_BROWSER_MANAGED_RELAY", "1")
-        .env("OPENCODE_BROWSER_AUTO_UPDATE_INTERVAL_MS", "200")
-        .env("OPENCODE_BROWSER_AUTO_UPDATE_QUIET_MS", "0")
+        .env("AGY_BROWSE_MANAGED_RELAY", "1")
+        .env("AGY_BROWSE_AUTO_UPDATE_INTERVAL_MS", "200")
+        .env("AGY_BROWSE_AUTO_UPDATE_QUIET_MS", "0")
         .env("PATH", &path)
-        .env("OPENCODE_BROWSER_NPM_LAUNCHER", &launcher)
+        .env("AGY_BROWSE_NPM_LAUNCHER", &launcher)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
@@ -463,7 +463,7 @@ fn answers_version(port: u16) -> bool {
     response.starts_with("HTTP/1.1 200")
 }
 
-/// No client, no OPENCODE_BROWSER_* settings of its own (a person's `browse serve`): the relay checks the release
+/// No client, no AGY_BROWSE_* settings of its own (a person's `browse serve`): the relay checks the release
 /// service at launch, installs the release, and keeps running on the old executable with nobody connected (even with
 /// the old idle-shutdown setting): it doesn't restart itself.
 #[test]
@@ -472,7 +472,7 @@ fn a_relay_with_no_special_environment_checks_at_launch_and_stays_up() {
     let binary = scene.binary();
     let (service, requests) = release_service_with(Some(scene.tarball()));
     let port = free_port();
-    let mut relay = scene.serve(&binary, &service, port).env("OPENCODE_BROWSER_IDLE_SHUTDOWN_MS", "1").env("OPENCODE_BROWSER_AUTO_UPDATE_QUIET_MS", "0").spawn().unwrap();
+    let mut relay = scene.serve(&binary, &service, port).env("AGY_BROWSE_IDLE_SHUTDOWN_MS", "1").env("AGY_BROWSE_AUTO_UPDATE_QUIET_MS", "0").spawn().unwrap();
     wait_for("the check at launch", Duration::from_secs(20), || manifest_requests(&requests, "binary") > 0);
     wait_for("the install", Duration::from_secs(20), || scene.state()["lastUpdate"]["to"] == NEXT);
     std::thread::sleep(Duration::from_secs(4));
@@ -524,7 +524,7 @@ fn a_relay_updates_without_curl() {
         let found = std::env::split_paths(&std::env::var_os("PATH").unwrap()).map(|d| d.join(tool)).find(|f| f.is_file()).unwrap();
         symlink(found, bin.join(tool)).unwrap();
     }
-    let mut relay = scene.serve(&binary, &service, port).env("PATH", &bin).env("OPENCODE_BROWSER_MANAGED_RELAY", "1").env("OPENCODE_BROWSER_AUTO_UPDATE_QUIET_MS", "0").spawn().unwrap();
+    let mut relay = scene.serve(&binary, &service, port).env("PATH", &bin).env("AGY_BROWSE_MANAGED_RELAY", "1").env("AGY_BROWSE_AUTO_UPDATE_QUIET_MS", "0").spawn().unwrap();
     wait_for("the relay to restart on the new binary", Duration::from_secs(60), || scene.started.exists() && relay.try_wait().unwrap().is_some());
     assert!(relay.wait().unwrap().success());
     assert_eq!(std::fs::read_to_string(&scene.started).unwrap().trim(), "serve");
@@ -545,7 +545,7 @@ fn an_unrecognized_install_checks_in_and_installs_nothing() {
     let (service, requests) = release_service_with(Some(scene.tarball()));
     let port = free_port();
     let mut serve = scene.serve(&binary, &service, port);
-    serve.env("OPENCODE_BROWSER_MANAGED_RELAY", "1").env("OPENCODE_BROWSER_AUTO_UPDATE_QUIET_MS", "0");
+    serve.env("AGY_BROWSE_MANAGED_RELAY", "1").env("AGY_BROWSE_AUTO_UPDATE_QUIET_MS", "0");
     let deadline = Instant::now() + Duration::from_secs(5);
     let mut relay = loop {
         match serve.spawn() {

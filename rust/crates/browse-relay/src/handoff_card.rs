@@ -33,7 +33,7 @@ pub const INSTALL: &str = r#"/*browse-handoff:install*/(id, message, deadline) =
     'z-index': '2147483647', opacity: '1', transform: 'none', filter: 'none', visibility: 'visible',
     'pointer-events': 'auto', 'clip-path': 'none', mask: 'none', contain: 'none', isolation: 'isolate', zoom: '1',
   };
-  const host = document.createElement('browse-handoff');
+  const host = document.createElement('agy-browse-handoff');
   const root = host.attachShadow({ mode: 'closed' });
   const card = document.createElement('div');
   imp(card, {
@@ -42,7 +42,7 @@ pub const INSTALL: &str = r#"/*browse-handoff:install*/(id, message, deadline) =
     font: '14px/1.4 system-ui, -apple-system, Segoe UI, sans-serif', 'text-align': 'left',
   });
   const title = document.createElement('div');
-  title.textContent = 'browse is waiting for you';
+  title.textContent = 'Antigravity Browse is waiting for you';
   imp(title, { 'font-weight': '600', color: '#2563eb', 'margin-bottom': '6px' });
   const text = document.createElement('div');
   text.textContent = message;

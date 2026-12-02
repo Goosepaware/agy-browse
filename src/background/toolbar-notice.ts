@@ -6,7 +6,7 @@ export * as ToolbarNotice from "./toolbar-notice"
 // tab as an agent's after Chrome dropped its debugger (a navigation to chrome://, say) and the button must stay a kill
 // switch; a failed attach is classified then. Only a click that would queue offline is screened before it is queued.
 
-const PREFIX = "opencode-browser-toolbar:"
+const PREFIX = "agy-browse-toolbar:"
 /** How long a click's attach may take to answer (the relay gives it 10 s) before the mark is dropped. */
 const CLICK_TTL_MS = 15_000
 /** Clicked tabs whose attach hasn't answered, so its failure can be shown rather than only returned to the relay. */
@@ -14,8 +14,8 @@ const clicked = new Map<number, ReturnType<typeof setTimeout>>()
 
 type Blocked = "file" | "page"
 const MESSAGES: Record<Blocked, string> = {
-  file: "browse can't use this file. Turn on “Allow access to file URLs” for browse on its details page in chrome://extensions, then click the toolbar button again.",
-  page: "browse can't use this page. Browsers don't let extensions control their own pages or the extension store.",
+  file: "Antigravity Browse can't use this file. Turn on “Allow access to file URLs” for Antigravity Browse on its details page in chrome://extensions, then click the toolbar button again.",
+  page: "Antigravity Browse can't use this page. Browsers don't let extensions control their own pages or the extension store.",
 }
 
 /** Documents `chrome.debugger` refuses: browser internals, other extensions, and the Chrome Web Store. */
@@ -73,9 +73,9 @@ export async function failed(tabId: number, error: unknown) {
   if (blocked) return show(tabId, MESSAGES[blocked])
   const text = error instanceof Error ? error.message : String(error)
   if (/another debugger/i.test(text))
-    return show(tabId, "browse couldn't use this tab: another debugger (DevTools or another extension) is attached to it. Close that, then click the toolbar button again.")
+    return show(tabId, "Antigravity Browse couldn't use this tab: another debugger (DevTools or another extension) is attached to it. Close that, then click the toolbar button again.")
   const reason = text.replace(/^Could not attach to this tab:\s*/i, "").trim()
-  await show(tabId, `browse couldn't use this tab: ${/[.!?]$/.test(reason) ? reason : `${reason}.`}`)
+  await show(tabId, `Antigravity Browse couldn't use this tab: ${/[.!?]$/.test(reason) ? reason : `${reason}.`}`)
 }
 
 /** Drops a click's mark and its notification: the tab attached, or it went away. */
@@ -96,7 +96,7 @@ async function show(tabId: number, message: string) {
     .create(PREFIX + tabId, {
       type: "basic",
       iconUrl: chrome.runtime.getURL("icons/icon-128.png"),
-      title: "browse",
+      title: "Antigravity Browse",
       message,
       requireInteraction: true,
       priority: 2,

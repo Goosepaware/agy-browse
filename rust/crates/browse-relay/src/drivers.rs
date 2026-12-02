@@ -373,7 +373,7 @@ impl Relay {
     }
 
     /// Connects the Firefox profiles `browse firefox` recorded (`<data>/firefox.json`) that listen for WebDriver BiDi,
-    /// and OPENCODE_BROWSER_BIDI_URL, unless connected already. At most every 2 s. It never scans profiles nobody
+    /// and AGY_BROWSE_BIDI_URL, unless connected already. At most every 2 s. It never scans profiles nobody
     /// recorded (another tool's session isn't browse's to take), and never launches or quits a browser.
     pub async fn auto_attach_firefox(self: &Arc<Self>) {
         {
@@ -384,7 +384,7 @@ impl Relay {
             *last = Some(Instant::now());
         }
         let mut bodies = Vec::new();
-        if let Some(url) = std::env::var("OPENCODE_BROWSER_BIDI_URL").ok().map(|u| u.trim().to_string()).filter(|u| !u.is_empty()) {
+        if let Some(url) = std::env::var("AGY_BROWSE_BIDI_URL").ok().map(|u| u.trim().to_string()).filter(|u| !u.is_empty()) {
             bodies.push((None, json!({ "protocol": "webdriver-bidi", "url": url })));
         }
         for record in crate::firefox::read_recorded(&self.paths) {
@@ -592,7 +592,7 @@ pub(crate) async fn connect(relay: &Arc<Relay>, body: &Value) -> (StatusCode, Va
         Some(_) => return failure(StatusCode::BAD_REQUEST, "invalid-request", "key must be a non-empty string of at most 512 characters".into()),
     };
     let name = body.get("name").and_then(Value::as_str).map(str::trim).filter(|n| !n.is_empty()).map(str::to_string);
-    let allow_remote = crate::guardrails::env_on("OPENCODE_BROWSER_ALLOW_REMOTE_DRIVERS");
+    let allow_remote = crate::guardrails::env_on("AGY_BROWSE_ALLOW_REMOTE_DRIVERS");
     {
         let mut st = relay.st();
         if let Some(existing) = st.drivers.iter().find(|d| d.key == key && d.connected()) {
@@ -623,7 +623,7 @@ async fn connect_now(relay: &Arc<Relay>, url: &str, host: &str, port: u16, key: 
         failure(
             StatusCode::FORBIDDEN,
             "driver-not-local",
-            format!("{url} is not on this computer: browse connects only to loopback WebDriver BiDi endpoints unless the relay runs with OPENCODE_BROWSER_ALLOW_REMOTE_DRIVERS=1"),
+            format!("{url} is not on this computer: browse connects only to loopback WebDriver BiDi endpoints unless the relay runs with AGY_BROWSE_ALLOW_REMOTE_DRIVERS=1"),
         )
     };
     let lookup = tokio::time::timeout(Duration::from_secs(5), tokio::net::lookup_host(format!("{host}:{port}"))).await;

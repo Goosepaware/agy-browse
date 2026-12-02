@@ -46,13 +46,11 @@ export const TOKENS_KEY = "agentRelayTokens"
 export const SPENT_KEY = "agentRelaySpentCodes"
 /** Written next to the manifest by `install` for unpacked builds: a one-time code (cli/src/browser-pairing.ts). */
 export const PAIRING_FILE = "relay-pairing.json"
-export const ALARM = "opencode-browser-relay"
-// Relay tab groups end with this marker, which Chrome renders without width: they read like the session
-// groups ("opencode", or the agent session's name) but stay distinguishable for cleanup. The shared group (the
-// "One shared group for all agents" setting) ends with it twice.
-export const GROUP_MARKER = "\u2063"
+export const ALARM = "agy-browse-relay"
+// Relay tab groups end with this marker (\u2062, invisible times, isolated from OpenCode Browse's \u2063).
+export const GROUP_MARKER = "\u2062"
 export const SHARED_MARKER = GROUP_MARKER + GROUP_MARKER
-export const GROUP_COLOR = "grey"
+export const GROUP_COLOR = "blue"
 export const MAX_RECORDING_BUFFER = 16 * 1024 * 1024
 /** The largest message the relay accepts, in bytes (256 MiB, as Playwright's CDP client); kept a little under. */
 export const MAX_MESSAGE = 255 * 1024 * 1024
@@ -81,7 +79,7 @@ export const FOREIGN_FRAME = /Cannot access a chrome-extension:\/\/ URL|Debugger
 export const DETACHED_COMMAND = /Detached while handling command/i
 /** Followed by the tab's current url; the relay reads it from there (NAVIGATE_DETACHED in relay.rs). */
 export const NAVIGATE_DETACHED = "Navigation detached the debugger; the tab is at "
-export const ATTACHED_TITLE = "browse · Agents can use this tab. Click to stop."
+export const ATTACHED_TITLE = "Antigravity Browse · Antigravity can use this tab. Click to stop."
 
 export const CLOSE_CODES: Record<number, string> = {
   1000: "normal",
@@ -145,7 +143,7 @@ export function autoNamed(sessionId: string | undefined) {
 export function groupTitle(sessionId: string | undefined, url?: string) {
   const host = url && /^https?:/.test(url) ? new URL(url).hostname.replace(/^www\./, "") : undefined
   // Never ending in the marker itself, which would read as the shared group.
-  const name = autoNamed(sessionId) ? (host ? `Agent · ${host}` : "Agent") : sessionId!.trim().replace(/\u2063+$/, "")
+  const name = autoNamed(sessionId) ? (host ? `Antigravity · ${host}` : "Antigravity") : sessionId!.trim().replace(/\u2062+$/, "")
   return `${name.length > 28 ? `${name.slice(0, 27)}…` : name}${GROUP_MARKER}`
 }
 
@@ -153,9 +151,9 @@ export function ownedGroup(title: string | undefined) {
   return !!title?.endsWith(GROUP_MARKER)
 }
 
-/** The shared group's title: "Agents · 3", for every agent's tabs in its window. */
+/** The shared group's title: "Antigravity · 3", for every agent's tabs in its window. */
 export function sharedTitle(count: number) {
-  return `Agents · ${count}${SHARED_MARKER}`
+  return `Antigravity · ${count}${SHARED_MARKER}`
 }
 
 export function sharedGroup(title: string | undefined) {

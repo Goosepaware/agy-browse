@@ -15,7 +15,7 @@
     "jsx": "preserve",
     "jsxImportSource": "solid-js",
     "skipLibCheck": true,
-    "types": ["vite/client", "bun", "chrome"]
+    "types": ["vite/client", "chrome"]
   },
-  "include": ["src", "test", "vite.config.ts", "vite.content.config.ts", "scripts"]
+  "include": ["src", "vite.config.ts", "vite.content.config.ts"]
 }

@@ -13,11 +13,11 @@ use crate::relay_api::{self, bin_root};
 use browse_relay::pairing;
 use crate::{VERSION, jsonc, relay, session, update};
 
-const MCP_NAME: &str = "browse";
-const LEGACY_MCP_NAME: &str = "opencode-browser";
+const MCP_NAME: &str = "agy-browse";
+const LEGACY_MCP_NAME: &str = "agy-browse-legacy";
 const OPENCODE_CONFIG_NAMES: &[&str] = &["opencode.json", "opencode.jsonc", ".opencode/opencode.json", ".opencode/opencode.jsonc"];
-const CONNECTED: &str = "✓ Connected to your browser. Ask your agent to open a page.";
-const PAIRED_OFFLINE: &str = "! Not connected yet. Open the browser profile already paired with browse and make sure the extension is enabled. It reconnects automatically.";
+const CONNECTED: &str = "✓ Connected to your browser. Ask Antigravity to open a page.";
+const PAIRED_OFFLINE: &str = "! Not connected yet. Open the browser profile already paired with Antigravity Browse and make sure the extension is enabled. It reconnects automatically.";
 
 pub fn home() -> PathBuf {
     browse_core::files::home_dir().unwrap_or_default()
@@ -130,9 +130,9 @@ pub fn configure_opencode(file: &Path, entry: &Path, port: Option<u16>) -> anyho
     server["cwd"] = json!(mcp_cwd());
     server["pool"] = json!(true);
     server["environment"] = environment;
-    server["environment"]["OPENCODE_BROWSER_RUNTIME"] = json!("auto-update");
+    server["environment"]["AGY_BROWSE_RUNTIME"] = json!("auto-update");
     if let Some(port) = port {
-        server["environment"]["OPENCODE_BROWSER_PORT"] = json!(port.to_string());
+        server["environment"]["AGY_BROWSE_PORT"] = json!(port.to_string());
     }
     if existing == Some(&server) {
         return Ok(McpEdit::UpToDate);
@@ -285,7 +285,7 @@ fn manual_pair(code: &str) -> String {
     let listen = relay_api::port();
     let address = if listen == relay_api::DEFAULT_PORT { String::new() } else { format!(" and localhost:{listen} as the relay address") };
     format!(
-        "Open the Extensions menu → browse → Options, expand advanced (or click Pair with a code), enter {} as the pairing code{address}, then click Connect.",
+        "Open the Extensions menu → Antigravity Browse → Options, expand advanced (or click Pair with a code), enter {} as the pairing code{address}, then click Connect.",
         pairing::format_pairing_code(code)
     )
 }
@@ -297,7 +297,7 @@ fn pair_in_browser(browser: &Browser, profile: &str, open: bool) -> anyhow::Resu
     let port = if listen == relay_api::DEFAULT_PORT { String::new() } else { format!("&port={listen}") };
     let url = format!("chrome-extension://{}/welcome.html#code={code}{port}", browsers::store_id());
     // The extension takes a port from the link only when it's one of browse's own (19988, 19990-19997); a relay pinned
-    // elsewhere with OPENCODE_BROWSER_PORT is entered by hand, with its address.
+    // elsewhere with AGY_BROWSE_PORT is entered by hand, with its address.
     let known = listen == relay_api::DEFAULT_PORT || browse_relay::protocol::FALLBACK_PORTS.contains(&listen);
     if open && known && browsers::open_in(browser, &url, Some(profile)) {
         println!("✓ Opened browse in {} to connect it", browser.name);
@@ -453,14 +453,10 @@ pub fn pair(args: &[String]) -> anyhow::Result<i32> {
 }
 
 pub fn extension() -> i32 {
-    println!("Add browse to your Chrome-family browser from the Chrome Web Store: {}", browsers::store_url());
-    println!("Then run `browse install` (or `browse pair`) to connect it.");
-    if update::channel() == "dev" {
-        println!();
-        println!("The store extension works with dev builds too. To try the dev extension instead, download");
-        println!("https://anoma.ly/release/browse/extension/dev/chromium, unzip it, turn on Developer mode on your browser's");
-        println!("extensions page, click Load unpacked and pick the unzipped folder; then run `browse pair`.");
-    }
+    println!("Antigravity Browse uses an unpacked Chromium extension (ID: {}).", browsers::store_id());
+    println!("1. Open chrome://extensions in Chrome (or Edge/Brave/Chromium) and turn on Developer mode.");
+    println!("2. Click 'Load unpacked' and select the `dist/` folder inside your agy-browse directory.");
+    println!("3. Run `agy-browse pair` to connect the extension to the local relay.");
     0
 }
 
@@ -513,14 +509,13 @@ pub fn status(args: &[String]) -> anyhow::Result<i32> {
         return Ok(0);
     }
     let running = relay::extension_status(false);
-    println!("Setup:     {}", if entry.is_some() { "installed" } else { "not installed. Run `browse install`." });
+    println!("Setup:     {}", if entry.is_some() { "installed" } else { "standalone build (use Antigravity plugin or `agy-browse install`)" });
     println!("Version:   {VERSION} ({})", relay::current_exe()?.display());
-    println!("opencode:  {}", settings.get("opencode").and_then(Value::as_str).map(PathBuf::from).or_else(|| browsers::on_path("opencode")).map_or("not found".into(), |p| p.display().to_string()));
     let configured = configured_agents();
     println!(
         "Agents:    {}",
         if configured.is_empty() {
-            "none has browse. Run `browse install`.".to_owned()
+            "Antigravity plugin (~/.gemini/config/plugins/agy-browse)".to_owned()
         } else {
             configured.iter().map(|(name, file)| format!("{} ({})", crate::agents::label(name), tilde(file))).collect::<Vec<_>>().join(", ")
         }
@@ -528,10 +523,6 @@ pub fn status(args: &[String]) -> anyhow::Result<i32> {
     println!("Updates:   {}", update::describe());
     println!("Files:     {}", relay_api::browse_files().iter().map(|p| tilde(p)).collect::<Vec<_>>().join(", "));
     println!("Logs:      {}", tilde(&relay_api::paths().state.join("logs")));
-    if browsers::on_path("browse").is_none() {
-        let dir = entry.map(PathBuf::from).and_then(|e| e.parent().map(Path::to_path_buf)).unwrap_or_else(bin_root);
-        println!("Warning:   browse isn't on PATH; add {} to it (agents run it by its full path, so they work either way)", tilde(&dir));
-    }
     println!();
     match running {
         Some(status) => {
@@ -567,7 +558,7 @@ pub fn status(args: &[String]) -> anyhow::Result<i32> {
                 }
             }
             let tabs = status.get("targets").and_then(Value::as_array);
-            println!("Tabs:      {} (`browse status --json` or `browse tabs` for details)", tabs.map_or(0, Vec::len));
+            println!("Tabs:      {} (`agy-browse status --json` or `agy-browse tabs` for details)", tabs.map_or(0, Vec::len));
             for target in tabs.into_iter().flatten() {
                 let Some(handoff) = target.get("handoff") else { continue };
                 let tab = target.get("tab").and_then(Value::as_i64).unwrap_or_default();
@@ -576,7 +567,7 @@ pub fn status(args: &[String]) -> anyhow::Result<i32> {
                 println!("Waiting:   tab {tab} ({url}) waiting on you: {message}");
             }
         }
-        None => println!("Relay:     not running at {} (it starts when an agent uses browse)", relay_api::endpoint()),
+        None => println!("Relay:     not running at {} (it starts when Antigravity uses agy-browse)", relay_api::endpoint()),
     }
     Ok(0)
 }
@@ -668,7 +659,7 @@ mod tests {
             "command": ["/usr/bin/browse", "mcp"],
             "cwd": "~",
             "pool": true,
-            "environment": { "OPENCODE_BROWSER_RUNTIME": "auto-update" },
+            "environment": { "AGY_BROWSE_RUNTIME": "auto-update" },
         } } } });
         std::fs::write(&file, serde_json::to_string_pretty(&stale).unwrap()).unwrap();
         assert!(matches!(configure_opencode(&file, Path::new("/usr/bin/browse"), None).unwrap(), McpEdit::Updated));
@@ -684,18 +675,18 @@ mod tests {
     fn opencode_environment_keeps_the_runtime_and_gains_a_pinned_port() {
         let dir = scratch("port");
         let file = dir.join("opencode.json");
-        std::fs::write(&file, r#"{"mcp":{"servers":{"browse":{"type":"local","command":["/usr/bin/browse","mcp"],"environment":{"MINE":"1","OPENCODE_BROWSER_RUNTIME":"auto-update"}}}}}"#).unwrap();
+        std::fs::write(&file, r#"{"mcp":{"servers":{"browse":{"type":"local","command":["/usr/bin/browse","mcp"],"environment":{"MINE":"1","AGY_BROWSE_RUNTIME":"auto-update"}}}}}"#).unwrap();
         assert!(matches!(configure_opencode(&file, Path::new("/usr/bin/browse"), Some(20000)).unwrap(), McpEdit::Updated));
         let config = jsonc::parse(&std::fs::read_to_string(&file).unwrap()).unwrap();
         let environment = &config["mcp"]["servers"]["browse"]["environment"];
         assert_eq!(environment["MINE"], "1");
-        assert_eq!(environment["OPENCODE_BROWSER_RUNTIME"], "auto-update");
-        assert_eq!(environment["OPENCODE_BROWSER_PORT"], "20000");
+        assert_eq!(environment["AGY_BROWSE_RUNTIME"], "auto-update");
+        assert_eq!(environment["AGY_BROWSE_PORT"], "20000");
         assert!(matches!(configure_opencode(&file, Path::new("/usr/bin/browse"), Some(20000)).unwrap(), McpEdit::UpToDate));
         // An install without the variable set leaves the port an earlier one wrote.
         assert!(matches!(configure_opencode(&file, Path::new("/usr/bin/browse"), None).unwrap(), McpEdit::UpToDate));
         let config = jsonc::parse(&std::fs::read_to_string(&file).unwrap()).unwrap();
-        assert_eq!(config["mcp"]["servers"]["browse"]["environment"]["OPENCODE_BROWSER_PORT"], "20000");
+        assert_eq!(config["mcp"]["servers"]["browse"]["environment"]["AGY_BROWSE_PORT"], "20000");
         std::fs::remove_dir_all(dir).unwrap();
     }
 

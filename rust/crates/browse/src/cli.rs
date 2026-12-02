@@ -386,7 +386,7 @@ pub fn call(name: &str, args: &[String]) -> anyhow::Result<i32> {
                     Some(path) if images == 0 => path.clone(),
                     Some(path) => path.with_extension(format!("{images}.{ext}")),
                     None => {
-                        let dir = std::env::temp_dir().join("browse");
+                        let dir = std::env::temp_dir().join("agy-browse");
                         std::fs::create_dir_all(&dir).with_context(|| format!("can't create {}", dir.display()))?;
                         dir.join(format!("{name}-{:x}.{ext}", session::random_u64() as u32))
                     }

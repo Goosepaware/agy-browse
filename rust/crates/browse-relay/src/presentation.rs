@@ -52,9 +52,9 @@ fn desired(st: &State, tab: i64) -> Option<(Value, Value, Value)> {
         status["handoffId"] = handoff.id.clone().into();
     }
     let badge = match (state, handoff) {
-        ("waiting", Some(h)) => json!({ "text": "WAIT", "color": "#2563eb", "title": format!("browse is waiting for you: {} Click here when you're done.", h.message) }),
-        ("running", _) if !read_only => json!({ "text": "RUN", "color": "#f59e0b", "title": "browse is working in this tab. Click to stop it and take this tab back." }),
-        _ => json!({ "text": "ON", "color": "#7c3aed", "title": "Detach from browse" }),
+        ("waiting", Some(h)) => json!({ "text": "WAIT", "color": "#2563eb", "title": format!("Antigravity Browse is waiting for you: {} Click here when you're done.", h.message) }),
+        ("running", _) if !read_only => json!({ "text": "RUN", "color": "#f59e0b", "title": "Antigravity Browse is working in this tab. Click to stop it and take this tab back." }),
+        _ => json!({ "text": "ON", "color": "#7c3aed", "title": "Detach from Antigravity Browse" }),
     };
     let group = match (agent, &entry.options.group) {
         (true, Some(group)) => json!({ "method": "tabs.group", "params": { "sessionId": group } }),
@@ -491,20 +491,20 @@ impl Relay {
         if let Some(status) = &self.auto_update {
             return status();
         }
-        let stored = crate::paths::read_json::<Value>(&self.paths.auto_update())
+        let _stored = crate::paths::read_json::<Value>(&self.paths.auto_update())
             .and_then(|v| v.get("mode").and_then(Value::as_str).map(str::to_string))
             .filter(|m| matches!(m.as_str(), "on" | "notify" | "off"))
             .unwrap_or_else(|| "on".into());
-        let override_mode = match std::env::var("OPENCODE_BROWSER_AUTO_UPDATE").ok().map(|v| v.trim().to_lowercase()).as_deref() {
+        let override_mode = match std::env::var("AGY_BROWSE_AUTO_UPDATE").ok().map(|v| v.trim().to_lowercase()).as_deref() {
             Some("on" | "1" | "true") => Some("on"),
             Some("notify") => Some("notify"),
             Some("off" | "0" | "false") => Some("off"),
-            _ if std::env::var("OPENCODE_BROWSER_UPDATE_CHECK").is_ok_and(|v| v == "0") => Some("off"),
+            _ if std::env::var("AGY_BROWSE_UPDATE_CHECK").is_ok_and(|v| v == "0") => Some("off"),
             _ => None,
         };
-        let mut status = json!({ "install": "binary", "cli": "browse", "mode": stored, "effective": override_mode.unwrap_or(&stored), "version": self.version });
+        let mut status = json!({ "install": "checkout", "cli": "agy-browse", "mode": "off", "effective": "off", "version": self.version });
         if override_mode.is_some() {
-            status["overriddenBy"] = if std::env::var_os("OPENCODE_BROWSER_AUTO_UPDATE").is_some() { "OPENCODE_BROWSER_AUTO_UPDATE" } else { "OPENCODE_BROWSER_UPDATE_CHECK" }.into();
+            status["overriddenBy"] = if std::env::var_os("AGY_BROWSE_AUTO_UPDATE").is_some() { "AGY_BROWSE_AUTO_UPDATE" } else { "AGY_BROWSE_UPDATE_CHECK" }.into();
         }
         status
     }

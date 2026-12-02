@@ -39,7 +39,7 @@ export function relayProbeResult(status: number | undefined, body: unknown): Exc
 export async function probeRelayPort(port: number, timeoutMs = 2_000): Promise<Exclude<RelayProbe, "unknown">> {
   try {
     const response = await fetch(`http://127.0.0.1:${port}/version`, {
-      headers: { "x-browse-install": "probe" },
+      headers: { "x-agy-browse-install": "probe" },
       cache: "no-store",
       credentials: "omit",
       redirect: "error",

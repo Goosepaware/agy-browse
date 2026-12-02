@@ -57,8 +57,8 @@ pub fn write_private_json<T: serde::Serialize + ?Sized>(path: &Path, value: &T) 
     write_private(path, text.as_bytes())
 }
 
-pub const FILE_ROOTS_VARIABLE: &str = "OPENCODE_BROWSER_FILE_ROOTS";
-const FILES_DIRECTORY_PREFIX: &str = "opencode-browser-files-";
+pub const FILE_ROOTS_VARIABLE: &str = "AGY_BROWSE_FILE_ROOTS";
+const FILES_DIRECTORY_PREFIX: &str = "agy-browse-files-";
 const INLINE_UPLOAD_HINT: &str = "files not on this machine can be passed inline as { name, data } with base64 data";
 
 fn describe(roots: &[PathBuf]) -> String {
@@ -130,7 +130,7 @@ fn root_of<'a>(real: &Path, roots: &'a [PathBuf]) -> Option<&'a PathBuf> {
 /// browse's own folders (relay tokens, pairing secrets, registry, cache), whose contents tools never read or write.
 fn browse_owned() -> Vec<PathBuf> {
     let mut folders = Vec::new();
-    if let Some(home) = std::env::var_os("OPENCODE_BROWSER_HOME").filter(|value| !value.is_empty()) {
+    if let Some(home) = std::env::var_os("AGY_BROWSE_HOME").filter(|value| !value.is_empty()) {
         folders.push(PathBuf::from(home));
     }
     let home = home_dir();
@@ -139,12 +139,12 @@ fn browse_owned() -> Vec<PathBuf> {
     {
         let base = std::env::var_os(variable).map(PathBuf::from).filter(|path| path.is_absolute());
         if let Some(dir) = base.or_else(|| home.as_ref().map(|h| h.join(fallback))) {
-            folders.push(dir.join("browse"));
+            folders.push(dir.join("agy-browse"));
         }
     }
     for variable in ["APPDATA", "LOCALAPPDATA"] {
         if let Some(base) = std::env::var_os(variable).map(PathBuf::from).filter(|path| path.is_absolute()) {
-            folders.push(base.join("browse"));
+            folders.push(base.join("agy-browse"));
         }
     }
     folders.iter().map(|folder| real_target(folder)).collect()

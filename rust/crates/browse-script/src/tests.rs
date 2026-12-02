@@ -314,13 +314,13 @@ async fn bring_to_front_calls_the_browser_and_reports_refusal_as_a_warning() {
     assert_eq!(*front.tabs.lock().unwrap(), vec![7], "the page's tab is used");
 
     *front.refusal.lock().unwrap() = Some(
-        "browse blocked Page.bringToFront: it raises the user's browser window over their work; set OPENCODE_BROWSER_ALLOW_FOREGROUND=1 on the relay to allow it.".into(),
+        "browse blocked Page.bringToFront: it raises the user's browser window over their work; set AGY_BROWSE_ALLOW_FOREGROUND=1 on the relay to allow it.".into(),
     );
     let (text, output) = run_in(&ctx, json!({ "code": "await page.bringToFront(); return 'completed'", "tab": 7 })).await;
     assert!(!output.is_error, "a refusal is a warning, not a script error: {text}");
     assert!(text.contains("completed"), "{text}");
     assert!(
-        text.contains("Warnings:") && text.contains("page.bringToFront(): browse blocked Page.bringToFront") && text.contains("OPENCODE_BROWSER_ALLOW_FOREGROUND=1"),
+        text.contains("Warnings:") && text.contains("page.bringToFront(): browse blocked Page.bringToFront") && text.contains("AGY_BROWSE_ALLOW_FOREGROUND=1"),
         "{text}"
     );
     assert_eq!(front.tabs.lock().unwrap().len(), 2, "the refused call was still attempted");

@@ -1,6 +1,6 @@
 //! What an MCP client sees, decided here so the MCP proxy only forwards the client's name (CLIENT_HEADER): OpenCode
 //! composes plain tools in its own code mode; other clients get `execute` plus `status` and `tabs`.
-//! OPENCODE_BROWSER_TOOLS=plain|execute|all overrides it. A caller that names no client (the CLI) gets every tool.
+//! AGY_BROWSE_TOOLS=plain|execute|all overrides it. A caller that names no client (the CLI) gets every tool.
 
 use browse_core::ToolSpec;
 
@@ -17,9 +17,9 @@ pub enum Surface {
     All,
 }
 
-/// The surface for a client by its `clientInfo.name`, honoring OPENCODE_BROWSER_TOOLS.
+/// The surface for a client by its `clientInfo.name`, honoring AGY_BROWSE_TOOLS.
 pub fn for_client(client: &str) -> Surface {
-    choose(std::env::var("OPENCODE_BROWSER_TOOLS").ok().as_deref(), client)
+    choose(std::env::var("AGY_BROWSE_TOOLS").ok().as_deref(), client)
 }
 
 fn choose(choice: Option<&str>, client: &str) -> Surface {
@@ -29,8 +29,8 @@ fn choose(choice: Option<&str>, client: &str) -> Surface {
         Some("all") => return Surface::All,
         _ => {}
     }
-    // OpenCode sends clientInfo { name: "opencode" }.
-    if client.to_ascii_lowercase().contains("opencode") { Surface::Plain } else { Surface::Execute }
+    // Antigravity Browse exposes both direct typed tools and Playwright-style `execute` by default.
+    if client.to_ascii_lowercase().contains("opencode") { Surface::Plain } else { Surface::All }
 }
 
 /// The tools a client sees; `client` None (the CLI, a health check) sees them all.
@@ -73,20 +73,19 @@ mod tests {
     }
 
     #[test]
-    fn opencode_gets_plain_tools_and_others_execute() {
+    fn antigravity_gets_all_tools_by_default() {
         assert_eq!(choose(None, "opencode"), Surface::Plain);
-        assert_eq!(choose(None, "OpenCode-desktop"), Surface::Plain);
-        assert_eq!(choose(None, "claude-code"), Surface::Execute);
-        assert_eq!(choose(None, ""), Surface::Execute);
+        assert_eq!(choose(None, "antigravity"), Surface::All);
+        assert_eq!(choose(None, ""), Surface::All);
         assert_eq!(choose(Some("all"), "opencode"), Surface::All);
-        assert_eq!(choose(Some("EXECUTE"), "opencode"), Surface::Execute);
+        assert_eq!(choose(Some("EXECUTE"), "antigravity"), Surface::Execute);
         let all = || ["status", "tabs", "navigate", "click", "execute", "settings"].map(spec).to_vec();
         let names = |list: Vec<ToolSpec>| list.into_iter().map(|s| s.name).collect::<Vec<_>>();
-        if std::env::var_os("OPENCODE_BROWSER_TOOLS").is_none() {
+        if std::env::var_os("AGY_BROWSE_TOOLS").is_none() {
             assert_eq!(names(tools(Some("opencode"), all())), ["status", "tabs", "navigate", "click", "settings"]);
-            assert_eq!(names(tools(Some("claude-code"), all())), ["execute", "status", "tabs"]);
+            assert_eq!(names(tools(Some("antigravity"), all())).len(), 6);
             assert!(instructions("opencode").contains("navigate"));
-            assert!(instructions("cursor").contains("execute"));
+            assert!(instructions("antigravity").contains("execute"));
         }
         assert_eq!(names(tools(None, all())).len(), 6, "the CLI sees every tool");
     }

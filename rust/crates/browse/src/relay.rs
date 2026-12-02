@@ -61,7 +61,7 @@ pub fn probe_at(endpoint: &str) -> Probe {
         Ok(Answer::Browse(version)) => Probe::Running(version),
         Ok(Answer::Starting) => Probe::Absent,
         Ok(Answer::Other) => Probe::Foreign(format!(
-            "port {} is in use by another program, so the browse relay can't start there. Stop that program, or pick another port for browse with OPENCODE_BROWSER_PORT (set it where your agent starts, then restart the agent)",
+            "port {} is in use by another program, so the browse relay can't start there. Stop that program, or pick another port for browse with AGY_BROWSE_PORT (set it where your agent starts, then restart the agent)",
             endpoint.rsplit(':').next().unwrap_or("")
         )),
     }
@@ -78,7 +78,7 @@ pub fn ensure() -> anyhow::Result<Value> {
         Probe::Foreign(message) if browse_relay::port::pinned() => bail!(message),
         Probe::Foreign(_) | Probe::Absent => {}
     }
-    if matches!(std::env::var("OPENCODE_BROWSER_AUTOSTART").as_deref(), Ok("0" | "false")) {
+    if matches!(std::env::var("AGY_BROWSE_AUTOSTART").as_deref(), Ok("0" | "false")) {
         bail!("automatic relay startup is disabled; no relay is running at {}", relay_api::endpoint());
     }
     start()?;
@@ -188,12 +188,12 @@ pub fn start_from(executable: &std::path::Path) -> anyhow::Result<()> {
         let upper = name.to_string_lossy().to_uppercase();
         // The package managers' own settings, for a global install's updates.
         let npm = ["NPM_CONFIG_", "BUN_", "PNPM_", "YARN_", "VOLTA_", "COREPACK_"].iter().any(|p| upper.starts_with(p)) || upper == "NODE_EXTRA_CA_CERTS";
-        if ENV_NAMES.contains(&upper.as_str()) || upper.starts_with("OPENCODE_BROWSER_") || upper.starts_with("LC_") || npm {
+        if ENV_NAMES.contains(&upper.as_str()) || upper.starts_with("AGY_BROWSE_") || upper.starts_with("LC_") || npm {
             command.env(name, value);
         }
     }
     // Started by browse, not a person in a terminal: it may restart itself onto an update (serve.rs).
-    command.env("OPENCODE_BROWSER_MANAGED_RELAY", "1");
+    command.env("AGY_BROWSE_MANAGED_RELAY", "1");
     detach(&mut command);
     spawn(&mut command).context("failed to start the browse relay")?;
     Ok(())
@@ -249,7 +249,7 @@ fn send(method: &str, path: &str, extra: &[(&str, &str)], body: Option<&[u8]>, t
     let auth = format!("Bearer {}", relay_api::token().unwrap_or_default());
     // The relay stops the calls of a process that is gone.
     let pid = std::process::id().to_string();
-    let mut headers = vec![("Authorization", auth.as_str()), ("OpenCode-Browser-Client-Pid", pid.as_str())];
+    let mut headers = vec![("Authorization", auth.as_str()), ("Agy-Browse-Client-Pid", pid.as_str())];
     headers.extend_from_slice(extra);
     http::request(&relay_api::endpoint(), method, path, &headers, body, timeout)
 }
@@ -336,7 +336,7 @@ pub fn instructions(client: &str) -> String {
 /// `waiting` tells the relay an install is waiting for the extension to come.
 pub fn extension_status(waiting: bool) -> Option<Value> {
     let Probe::Running(_) = probe() else { return None };
-    let extra: &[(&str, &str)] = if waiting { &[("X-Browse-Install", "waiting")] } else { &[] };
+    let extra: &[(&str, &str)] = if waiting { &[("X-Agy-Browse-Install", "waiting")] } else { &[] };
     authorized("GET", "/extension/status", extra, None, Some(Duration::from_secs(10))).ok()
 }
 

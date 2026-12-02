@@ -288,7 +288,7 @@ impl Tool for HandoffTool {
     fn spec(&self) -> ToolSpec {
         ToolSpec {
             name: "handoff".into(),
-            description: "Ask the user to do something in a tab only a person can do (sign in, 2FA, a payment confirmation, or a captcha you couldn't clear) and wait until they finish. The tab shows a card with your message and a Continue button (the browse toolbar button also continues). Returns `outcome`: continued, timeout, closed (the tab went away) or cancelled. For a captcha, try solving it first before handing off. Re-read the page afterwards: it has probably changed.".into(),
+            description: "Ask the user to do something in a tab only a person can do (sign in, 2FA, passkey, payment confirmation, or a CAPTCHA/anti-bot check) and wait until they finish. The tab shows a card with your message and a Continue button (the Antigravity Browse toolbar button also continues). Returns `outcome`: continued, timeout, closed (the tab went away) or cancelled. Never attempt to solve or bypass a CAPTCHA yourself — always hand it off to the user. Re-read the page afterwards: it has probably changed.".into(),
             input_schema: handoff_schema("What the user should do, in one or two plain sentences, e.g. \"Sign in to GitHub, then click Continue.\""),
             output_schema: Some(browse_core::output_schema(json!({ "outcome": { "type": "string", "description": "continued, timeout, closed or cancelled" } }), &["outcome"])),
         }
@@ -395,7 +395,7 @@ impl Tool for SettingsTool {
         let direct: Vec<String> = relay.st().drivers.iter().filter(|d| d.connected()).map(|d| d.name.clone()).collect();
         if relay.st().default_link().filter(|l| l.connected()).is_none() && !direct.is_empty() {
             bail!(
-                "These settings belong to the browse Chrome extension, which isn't connected; the connected browser ({}) is driven directly and has no settings page. For it, set the relay's environment instead: OPENCODE_BROWSER_HUMAN_INPUT (human-like input on/off), OPENCODE_BROWSER_IDLE_TAB_TTL_MS (idle tab cleanup), and the security switches ({}).",
+                "These settings belong to the browse Chrome extension, which isn't connected; the connected browser ({}) is driven directly and has no settings page. For it, set the relay's environment instead: AGY_BROWSE_HUMAN_INPUT (human-like input on/off), AGY_BROWSE_IDLE_TAB_TTL_MS (idle tab cleanup), and the security switches ({}).",
                 direct.join(", "),
                 crate::settings::SECURITY_VARIABLES.join(", ")
             );

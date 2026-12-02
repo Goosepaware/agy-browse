@@ -76,10 +76,10 @@ impl Mode {
     }
 }
 
-/// OPENCODE_BROWSER_AUTO_UPDATE (or OPENCODE_BROWSER_UPDATE_CHECK=0) fixes the mode over the stored one.
+/// AGY_BROWSE_AUTO_UPDATE (or AGY_BROWSE_UPDATE_CHECK=0) fixes the mode over the stored one.
 pub fn override_mode() -> Option<Mode> {
-    std::env::var("OPENCODE_BROWSER_AUTO_UPDATE").ok().and_then(|v| Mode::parse(&v)).or_else(|| {
-        (std::env::var("OPENCODE_BROWSER_UPDATE_CHECK").as_deref() == Ok("0")).then_some(Mode::Off)
+    std::env::var("AGY_BROWSE_AUTO_UPDATE").ok().and_then(|v| Mode::parse(&v)).or_else(|| {
+        (std::env::var("AGY_BROWSE_UPDATE_CHECK").as_deref() == Ok("0")).then_some(Mode::Off)
     })
 }
 
@@ -221,7 +221,7 @@ pub enum Check {
 }
 
 fn service() -> String {
-    std::env::var("OPENCODE_BROWSER_RELEASE_SERVICE").ok().filter(|s| !s.trim().is_empty()).unwrap_or_else(|| RELEASE_SERVICE.into()).trim_end_matches('/').to_owned()
+    std::env::var("AGY_BROWSE_RELEASE_SERVICE").ok().filter(|s| !s.trim().is_empty()).unwrap_or_else(|| RELEASE_SERVICE.into()).trim_end_matches('/').to_owned()
 }
 
 /// The client every update request uses: this install's User-Agent, `timeout`, and the given roots. The platform
@@ -313,7 +313,7 @@ fn file_url(url: &str) -> anyhow::Result<String> {
         return Ok(url.to_owned());
     }
     let service = service();
-    let origin = service.strip_suffix("/release").context("OPENCODE_BROWSER_RELEASE_SERVICE must end in /release")?;
+    let origin = service.strip_suffix("/release").context("AGY_BROWSE_RELEASE_SERVICE must end in /release")?;
     if !url.starts_with('/') {
         bail!("unexpected download URL {url}");
     }
@@ -416,13 +416,13 @@ fn run(mut command: Command, timeout: Duration) -> anyhow::Result<std::process::
 }
 
 fn registry_override() -> Option<String> {
-    std::env::var("OPENCODE_BROWSER_NPM_REGISTRY").ok().map(|r| r.trim().trim_end_matches('/').to_owned()).filter(|r| !r.is_empty())
+    std::env::var("AGY_BROWSE_NPM_REGISTRY").ok().map(|r| r.trim().trim_end_matches('/').to_owned()).filter(|r| !r.is_empty())
 }
 
 /// The version an executable reports (`--version`).
 fn executable_version(file: &Path) -> Option<String> {
     let mut command = Command::new(file);
-    command.arg("--version").env("OPENCODE_BROWSER_AUTOSTART", "0");
+    command.arg("--version").env("AGY_BROWSE_AUTOSTART", "0");
     let output = run(command, Duration::from_secs(30)).ok().filter(|o| o.status.success())?;
     let version = String::from_utf8_lossy(&output.stdout).trim().to_owned();
     (!version.is_empty()).then_some(version)
@@ -625,69 +625,10 @@ fn parse(args: &[String]) -> anyhow::Result<Options> {
     Ok(options)
 }
 
-/// `browse update [--check] [--mode <on|notify|off>]`.
-pub fn command(args: &[String]) -> anyhow::Result<()> {
-    let Options { check_only, mode } = parse(args)?;
-    if let Some(mode) = mode {
-        set_mode(mode)?;
-        println!("Automatic updates: {}", describe_mode(mode));
-        if let Some(fixed) = override_mode().filter(|m| *m != mode) {
-            println!("! OPENCODE_BROWSER_AUTO_UPDATE keeps it {} in this environment.", fixed.name());
-        }
-        return Ok(());
-    }
-    let install = install();
-    let binary = match &install {
-        Install::Global(global) => return package_command_update(&install, global, check_only),
-        Install::Runner(runner) => {
-            let tag = dist_tag(VERSION);
-            println!("This is a {} run: it resolves {PACKAGE} itself, so there is nothing to update here.", runner.name().replace('-', " "));
-            match check(&install) {
-                Ok(Check::Available(release)) => println!("browse {} is out (running {VERSION}); `{}` runs it.", release.version, runner.run(tag)),
-                Ok(Check::Deferred(version)) => println!("browse {version} is out, but not for everyone yet. Running {VERSION}."),
-                Ok(Check::UpToDate(_)) => println!("browse {VERSION} is up to date."),
-                Err(error) => println!("! couldn't check for a release: {error:#}"),
-            }
-            println!("For automatic updates run `{} install` once (the self-updating binary), or install it globally: `{}`.", runner.run(tag), runner.global_words(tag));
-            return Ok(());
-        }
-        Install::Other => {
-            let exe = crate::relay::current_exe()?;
-            println!("{} wasn't installed in a way browse can update.", exe.display());
-            println!("For automatic updates, {}.", switch_hint(&exe));
-            return Ok(());
-        }
-        Install::Binary(binary) => Some(binary.clone()),
-        Install::Checkout => None,
-    };
-    let checked = check(&install)?;
-    // A manual check that reached the service clears a stale `failed` from the background loop, as the package manager
-    // path does. A checkout build doesn't check in.
-    if !matches!(install, Install::Checkout) {
-        let _ = record_check(match &checked {
-            Check::Available(release) => Some(release.version.as_str()),
-            Check::UpToDate(_) | Check::Deferred(_) => None,
-        });
-    }
-    match checked {
-        Check::UpToDate(version) if version == VERSION => println!("browse {VERSION} is up to date ({} channel).", channel()),
-        Check::UpToDate(version) => println!("browse {VERSION} is up to date ({} channel's latest release is {version}).", channel()),
-        Check::Deferred(version) => println!("browse {version} is out, but not for this install yet. Running {VERSION}."),
-        Check::Available(release) if check_only => println!("browse {} is available (running {VERSION}). Run `browse update`.", release.version),
-        Check::Available(release) => {
-            let binary = match binary {
-                Some(binary) => binary,
-                None => bail!("this browse is a checkout build ({}); rebuild it, or run `browse install` for the self-updating binary", crate::relay::current_exe()?.display()),
-            };
-            println!("Downloading browse {}…", release.version);
-            install_binary(&release, &binary)?;
-            record_install(&release.version)?;
-            println!("✓ Updated browse {VERSION} → {}", release.version);
-            if matches!(crate::relay::probe(), crate::relay::Probe::Running(_)) {
-                println!("The relay switches to it as soon as no agent is using the browser.");
-            }
-        }
-    }
+/// `agy-browse update` — disabled in this standalone Antigravity build so it never downloads OpenCode binaries.
+pub fn command(_args: &[String]) -> anyhow::Result<()> {
+    println!("agy-browse {VERSION} is a standalone local Antigravity build (automatic remote updates are disabled).");
+    println!("To rebuild from source: `cd rust && cargo build --release` and `npm run build` in the agy-browse project folder.");
     Ok(())
 }
 
@@ -705,58 +646,19 @@ fn record_install(version: &str) -> anyhow::Result<()> {
 /// The channel's release, when this install hasn't taken it: `(summary, command)`. A self-updating install tells it when updates
 /// are notify-only; a package runner, which can't update, whenever updates aren't off.
 pub fn pending_notice() -> Option<(String, String)> {
-    let mode = effective_mode();
-    let command = match install() {
-        Install::Binary(_) | Install::Global(_) if mode == Mode::Notify => "browse update".to_owned(),
-        Install::Runner(runner) if mode != Mode::Off => format!("{} install", runner.run(dist_tag(VERSION))),
-        _ => return None,
-    };
-    let latest = state().get("latest")?.as_str()?.to_owned();
-    (latest != VERSION).then(|| (format!("browse {latest} is available (running {VERSION})"), command))
+    None
 }
 
-/// What the extension's options page shows about updates (cli/src/update/auto-update.ts `AutoUpdateStatus`).
-/// `install` is the closest kind extensions before `method` know; `updateCommand` is this install's exact command.
 pub fn status_json() -> Value {
-    let state = state();
-    let install = install();
-    let stored = stored_mode();
-    let exe = crate::relay::current_exe().unwrap_or_else(|_| "browse".into());
-    // The command that runs this install's CLI in a terminal (cli/src/paths.ts `cliPrefix`).
-    let cli = match &install {
-        Install::Runner(runner) => runner.run(dist_tag(VERSION)),
-        Install::Checkout => exe.display().to_string(),
-        _ => "browse".into(),
-    };
-    let mut status = json!({
-        "install": install.compatible_name(),
-        "method": install.name(),
-        "updateCommand": install.update_command(VERSION, &exe),
-        "cli": cli,
-        "mode": stored.name(),
-        "effective": if install.updates_itself() { effective_mode().name() } else { "off" },
+    json!({
+        "install": "checkout",
+        "method": "checkout",
+        "cli": "agy-browse",
+        "mode": "off",
+        "effective": "off",
         "version": VERSION,
-        "channel": channel(),
-    });
-    if override_mode().is_some() {
-        let by = if std::env::var_os("OPENCODE_BROWSER_AUTO_UPDATE").is_some() { "OPENCODE_BROWSER_AUTO_UPDATE" } else { "OPENCODE_BROWSER_UPDATE_CHECK" };
-        status["overriddenBy"] = json!(by);
-    }
-    if let Some(latest) = state.get("latest").and_then(Value::as_str).filter(|l| *l != VERSION) {
-        status["latest"] = json!(latest);
-    }
-    for key in ["latestAt", "checkedAt"] {
-        if let Some(ms) = state.get(key).and_then(Value::as_u64) {
-            status[key] = json!(iso(ms));
-        }
-    }
-    if let Some(error) = state.get("lastError") {
-        status["lastError"] = error.clone();
-    }
-    if let Some(failed) = check_failure(&state) {
-        status["checkFailed"] = json!(failed);
-    }
-    status
+        "channel": "local",
+    })
 }
 
 pub fn describe_mode(mode: Mode) -> &'static str {
@@ -768,37 +670,7 @@ pub fn describe_mode(mode: Mode) -> &'static str {
 }
 
 pub fn describe() -> String {
-    let install = install();
-    let state = state();
-    let latest = state.get("latest").and_then(Value::as_str).filter(|l| *l != VERSION);
-    let tag = dist_tag(VERSION);
-    let source = match &install {
-        Install::Runner(runner) => {
-            let mut line = format!("{} resolves {PACKAGE} itself, so it doesn't update", runner.name().replace('-', " "));
-            if let Some(latest) = latest {
-                line.push_str(&format!(" ({latest} is out)"));
-            }
-            line.push_str(&format!("; for automatic updates run `{} install` or `{}`", runner.run(tag), runner.global_words(tag)));
-            return line;
-        }
-        Install::Checkout => return "a build from a checkout; it doesn't update itself".into(),
-        Install::Other => {
-            let exe = crate::relay::current_exe().unwrap_or_else(|_| "browse".into());
-            return format!("not installed in a way that updates; {}", switch_hint(&exe));
-        }
-        Install::Global(global) => format!("{} {PACKAGE}@{tag}", global.manager.name()),
-        Install::Binary(_) => format!("{} channel", channel()),
-    };
-    let mut line = format!("{} ({source})", describe_mode(effective_mode()));
-    if let Some(latest) = latest {
-        line.push_str(&format!(", {latest} available"));
-    }
-    if let Some(error) = state.get("lastError").and_then(|e| e.get("message")).and_then(Value::as_str) {
-        line.push_str(&format!(", last attempt failed: {error}"));
-    } else if let Some(failed) = check_failure(&state) {
-        line.push_str(&format!(", last check failed: {failed}"));
-    }
-    line
+    "standalone local Antigravity build (auto-update disabled)".into()
 }
 
 fn fingerprint(file: &Path) -> Option<(u64, SystemTime)> {
@@ -828,11 +700,9 @@ enum Found {
 }
 
 impl Updater {
-    /// `idle` says whether nothing is using the browser. Every relay but a checkout build's checks in.
-    pub fn spawn(idle: Arc<dyn Fn() -> bool + Send + Sync>) -> Option<Updater> {
-        let (updater, worker) = Updater::new(install(), idle)?;
-        std::thread::spawn(move || worker.run());
-        Some(updater)
+    /// Disabled in standalone Antigravity Browse builds.
+    pub fn spawn(_idle: Arc<dyn Fn() -> bool + Send + Sync>) -> Option<Updater> {
+        None
     }
 
     fn new(install: Install, idle: Arc<dyn Fn() -> bool + Send + Sync>) -> Option<(Updater, Worker)> {
@@ -843,7 +713,7 @@ impl Updater {
         let executable = install.executable();
         let updates = matches!(install, Install::Binary(_) | Install::Global(_)) && executable.is_some();
         let started = executable.as_deref().and_then(fingerprint);
-        let interval = std::env::var("OPENCODE_BROWSER_AUTO_UPDATE_INTERVAL_MS")
+        let interval = std::env::var("AGY_BROWSE_AUTO_UPDATE_INTERVAL_MS")
             .ok()
             .and_then(|v| v.parse().ok())
             .map(Duration::from_millis)

@@ -13,8 +13,8 @@ use std::process::Command;
 
 use serde_json::Value;
 
-pub const PACKAGE: &str = "@opencode/browse";
-pub const EXECUTABLE: &str = if cfg!(windows) { "browse.exe" } else { "browse" };
+pub const PACKAGE: &str = "@antigravity/agy-browse";
+pub const EXECUTABLE: &str = if cfg!(windows) { "agy-browse.exe" } else { "agy-browse" };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Install {
@@ -77,11 +77,11 @@ impl Launcher {
         let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());
         let path = |name: &str| var(name).map(PathBuf::from);
         Launcher {
-            file: path("OPENCODE_BROWSER_NPM_LAUNCHER"),
-            node: path("OPENCODE_BROWSER_NPM_NODE"),
-            bun: path("OPENCODE_BROWSER_NPM_BUN"),
-            user_agent: var("OPENCODE_BROWSER_NPM_USER_AGENT").map(|v| v.to_string_lossy().into_owned()),
-            exec_path: path("OPENCODE_BROWSER_NPM_EXECPATH"),
+            file: path("AGY_BROWSE_NPM_LAUNCHER"),
+            node: path("AGY_BROWSE_NPM_NODE"),
+            bun: path("AGY_BROWSE_NPM_BUN"),
+            user_agent: var("AGY_BROWSE_NPM_USER_AGENT").map(|v| v.to_string_lossy().into_owned()),
+            exec_path: path("AGY_BROWSE_NPM_EXECPATH"),
         }
     }
 

@@ -418,15 +418,15 @@ impl Relay {
                 Some(protocol::advice(version, distribution))
             }
             "refused" | "unpaired" => Some(format!(
-                "{}. Run `browse install` again: it pairs the browser when it can open it, or prints a code to enter in browse's Options (`browse pair` prints one too).",
-                if state == "refused" { "browse refused the pairing attempt" } else { "browse is installed but not paired" }
+                "{}. Run `agy-browse pair` and enter the 8-character code in Antigravity Browse's Options (Advanced -> Pairing code).",
+                if state == "refused" { "Antigravity Browse refused the pairing attempt" } else { "Antigravity Browse is installed but not paired" }
             )),
             "paired-offline" if reconnecting => {
                 Some("The paired browser is reconnecting; try again in a few seconds.".into())
             }
-            "paired-offline" => Some("The paired browser isn't connected right now: open it (the profile with browse) and check that the extension is turned on. It reconnects by itself.".into()),
+            "paired-offline" => Some("The paired browser isn't connected right now: open it (the profile with Antigravity Browse) and check that the extension is turned on. It reconnects by itself.".into()),
             _ => Some(format!(
-                "No browser has connected to browse yet. Add the browse extension from https://chromewebstore.google.com/detail/{} (if it's already added, open that browser), then run `browse install` to pair it, or `browse pair` for a code to enter in the extension.",
+                "No browser has connected to Antigravity Browse yet. Load the unpacked extension (`dist/`, ID: {}) via chrome://extensions (Developer mode -> Load unpacked), then run `agy-browse pair` to connect it.",
                 protocol::store_id()
             )),
         };
@@ -569,7 +569,7 @@ impl Browser for RelayBrowser {
     }
 
     /// Through the tab's guarded CDP connection: Page.bringToFront is refused for a read-only tab and
-    /// unless OPENCODE_BROWSER_ALLOW_FOREGROUND=1 (guardrails.rs), so nothing reaches Chrome otherwise.
+    /// unless AGY_BROWSE_ALLOW_FOREGROUND=1 (guardrails.rs), so nothing reaches Chrome otherwise.
     async fn bring_to_front(&self, tab: TabId) -> anyhow::Result<()> {
         let cdp = self.cdp(tab).await?;
         cdp.send("Page.bringToFront", json!({}), None).await.map(|_| ()).map_err(|error| anyhow!("{error}"))

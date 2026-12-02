@@ -152,7 +152,7 @@ type LinkTabs = (Arc<Link>, Vec<(i64, i64)>);
 
 /// Where `tabs.create` puts a new tab, by precedence: a new window of its own (`newWindow`), the window of a tab the
 /// agent named (`beside`), else beside its label's tabs (`follow`), wherever the user moved them. The relay's window
-/// override (OPENCODE_BROWSER_AGENT_WINDOW) fixes placement, so it turns `follow` off. Without any of these the
+/// override (AGY_BROWSE_AGENT_WINDOW) fixes placement, so it turns `follow` off. Without any of these the
 /// extension's window setting (or the override) decides.
 fn place(params: &mut Value, new_window: bool, beside: Option<i64>, follow: Vec<i64>, override_window: Option<&str>) {
     if new_window {

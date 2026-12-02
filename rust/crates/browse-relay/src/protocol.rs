@@ -20,7 +20,7 @@ pub const CAPABILITY_TAB_RELEASE: &str = "tab-release";
 /// The extension places a new tab by `newWindow`, `beside` and `follow`, and answers `tabs.windows`.
 pub const CAPABILITY_TAB_WINDOWS: &str = "tab-windows";
 pub const CAPABILITY_KEEP_OPEN: &str = "keep-open";
-pub const PAIRING_SCHEME: &str = "opencode-browser-pairing-v3";
+pub const PAIRING_SCHEME: &str = "agy-browse-pairing-v1";
 
 /// The extension version that started handling keep-open without announcing it: 0.1.2 through 0.1.5 handle
 /// `tabs.keepOpen` and `keepOpen` on `tabs.create`, but their hello only lists `tab-release`.
@@ -41,16 +41,16 @@ pub fn version_keeps_open(version: &str) -> bool {
     numbers >= KEEP_OPEN_SINCE
 }
 
-pub const UNPACKED_EXTENSION_ID: &str = "afeafocngkodbmaipcngoamamfmekgfo";
-pub const PUBLIC_STORE_ID: &str = "mfnicocicmmlkpjnaffgihfjhdgjkdjg";
-pub const DEFAULT_PORT: u16 = 19988;
-/// After 19988; not 19989, which is Browser Control's. Must match the extension's relayFallbackPorts.
-pub const FALLBACK_PORTS: [u16; 8] = [19990, 19991, 19992, 19993, 19994, 19995, 19996, 19997];
+pub const UNPACKED_EXTENSION_ID: &str = "gknoikccmidhheeehmkjcjbmeoiaaled";
+pub const PUBLIC_STORE_ID: &str = "gknoikccmidhheeehmkjcjbmeoiaaled";
+pub const DEFAULT_PORT: u16 = 19888;
+/// Fallback ports for Antigravity Browse (isolated from OpenCode Browse 19988-19997). Must match extension relayFallbackPorts.
+pub const FALLBACK_PORTS: [u16; 8] = [19890, 19891, 19892, 19893, 19894, 19895, 19896, 19897];
 pub const BROWSER_UNRESPONSIVE: &str =
     "The browser isn't answering (asleep, frozen or very busy?). Wake it or wait a moment, then try again.";
-pub const BROWSER_RELOADING: &str = "browse stopped answering in this browser for over a minute, so the relay asked it to reload. Try again in a few seconds.";
-pub const UNPACKED_RELOAD_ADVICE: &str = "Reload browse on your browser's extensions page (↻).";
-pub const NOT_CONNECTED: &str = "browse extension is not connected";
+pub const BROWSER_RELOADING: &str = "Antigravity Browse stopped answering in this browser for over a minute, so the relay asked it to reload. Try again in a few seconds.";
+pub const UNPACKED_RELOAD_ADVICE: &str = "Reload Antigravity Browse on your browser's extensions page (↻).";
+pub const NOT_CONNECTED: &str = "Antigravity Browse extension is not connected";
 
 pub const EVENT_METHODS: &[&str] = &[
     "protocol",
@@ -82,9 +82,9 @@ pub fn stable_unpacked_origin() -> String {
     format!("chrome-extension://{UNPACKED_EXTENSION_ID}")
 }
 
-/// The store item this install trusts: OPENCODE_BROWSER_STORE_ID when it is a store id, else the public item.
+/// The store item this install trusts: AGY_BROWSE_STORE_ID when it is a store id, else the public item.
 pub fn store_id() -> String {
-    std::env::var("OPENCODE_BROWSER_STORE_ID")
+    std::env::var("AGY_BROWSE_STORE_ID")
         .ok()
         .filter(|id| id.len() == 32 && id.bytes().all(|b| (b'a'..=b'p').contains(&b)))
         .unwrap_or_else(|| PUBLIC_STORE_ID.to_string())

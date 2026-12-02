@@ -31,8 +31,8 @@ const META_CAPABILITIES: &str = "io.modelcontextprotocol/clientCapabilities";
 /// The Skills extension (SEP-2640): a client that declares it gets browse's instructions as one skill instead of as
 /// `instructions`; every other client gets `instructions` and no skill.
 const SKILLS: &str = "io.modelcontextprotocol/skills";
-const SKILL_URI: &str = "skill://browse/SKILL.md";
-const SKILL_DESCRIPTION: &str = "How to drive the user's real browser with browse's tools: tabs, snapshot refs, verifying each step, handing logins to the user and closing tabs. Read it before using browse's tools.";
+const SKILL_URI: &str = "skill://agy-browse/SKILL.md";
+const SKILL_DESCRIPTION: &str = "How to drive the user's real browser with Antigravity Browse's tools: tabs, snapshot refs, verifying each step, handing logins to the user and closing tabs. Read it before using agy-browse tools.";
 
 #[derive(Default)]
 struct Running {
@@ -105,7 +105,7 @@ pub fn run() -> anyhow::Result<()> {
                 let mut result = json!({
                     "protocolVersion": version,
                     "capabilities": capabilities(json!({"listChanged": false}), skills),
-                    "serverInfo": {"name": "browse", "version": VERSION},
+                    "serverInfo": {"name": "agy-browse", "version": VERSION},
                 });
                 if !skills {
                     result["instructions"] = json!(relay::instructions(&client));
@@ -122,7 +122,7 @@ pub fn run() -> anyhow::Result<()> {
                     "capabilities": capabilities(json!({}), skills),
                     "ttlMs": 0,
                     "cacheScope": "private",
-                    "_meta": { META_SERVER: {"name": "browse", "version": VERSION} },
+                    "_meta": { META_SERVER: {"name": "agy-browse", "version": VERSION} },
                 });
                 if !skills {
                     result["instructions"] = json!(relay::instructions(&client));
@@ -165,7 +165,7 @@ pub fn run() -> anyhow::Result<()> {
                 });
             }
             "resources/list" => {
-                let resources = if skills { json!([{ "uri": SKILL_URI, "name": "browse", "description": SKILL_DESCRIPTION, "mimeType": "text/markdown" }]) } else { json!([]) };
+                let resources = if skills { json!([{ "uri": SKILL_URI, "name": "agy-browse", "description": SKILL_DESCRIPTION, "mimeType": "text/markdown" }]) } else { json!([]) };
                 reply(&out, id, if modern { listed(json!({ "resources": resources })) } else { json!({ "resources": resources }) });
             }
             "resources/read" => match params.get("uri").and_then(Value::as_str) {
@@ -205,7 +205,7 @@ fn capabilities(tools: Value, skills: bool) -> Value {
 /// The skill's SKILL.md: frontmatter, then the instructions this client would otherwise get.
 fn skill_file(client: &str) -> String {
     format!(
-        "---\nname: browse\ndescription: {}\n---\n\n{}\n",
+        "---\nname: agy-browse\ndescription: {}\n---\n\n{}\n",
         serde_json::to_string(SKILL_DESCRIPTION).expect("skill description is a valid JSON string"),
         relay::instructions(client).trim_end()
     )
@@ -217,7 +217,7 @@ fn skill_entry(client: &str) -> Value {
     let digest: String = Sha256::digest(file.as_bytes()).iter().map(|b| format!("{b:02x}")).collect();
     json!({
         "uri": SKILL_URI,
-        "frontmatter": { "name": "browse", "description": SKILL_DESCRIPTION },
+        "frontmatter": { "name": "agy-browse", "description": SKILL_DESCRIPTION },
         "resources": [{ "uri": SKILL_URI, "digest": format!("sha256:{digest}"), "size": file.len() }],
     })
 }

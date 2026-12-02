@@ -1,12 +1,10 @@
-// The one-line browse installers (served at opencode.ai/browse/install and install.ps1). This browser's own computer
-// gets the lines for its system; another computer's relay is usually a Mac or Linux box, so it gets the shell ones.
-const SHELL = "curl -fsSL https://opencode.ai/browse/install | bash"
-const POWERSHELL = "irm https://opencode.ai/browse/install.ps1 | iex"
-const NPM = "npx @opencode/browse install"
+// Local pairing commands for Antigravity Browse (agy-browse).
+const LOCAL_PAIR = "agy-browse pair"
+const LOCAL_PAIR_FULL = ".\\bin\\agy-browse.exe pair"
+const REMOTE_PAIR = "agy-browse set hostname 0.0.0.0 && agy-browse pair"
 
 const windows = typeof navigator !== "undefined" && /Windows/i.test(navigator.userAgent)
 
-/** One way to install browse: the word in the picker, the line to run, and what step 1 says while it's picked. */
 export type InstallMethod = {
   id: string
   label: string
@@ -14,22 +12,14 @@ export type InstallMethod = {
   title: string
 }
 
-const TERMINAL = "Run this in your terminal"
+const cliPair: InstallMethod = { id: "pair", label: "agy-browse", command: LOCAL_PAIR, title: "Run this in your terminal" }
+const winPair: InstallMethod = { id: "powershell", label: "PowerShell", command: LOCAL_PAIR_FULL, title: "Run this in PowerShell" }
+const remotePair: InstallMethod = { id: "remote", label: "Remote", command: REMOTE_PAIR, title: "Run this on the relay machine" }
 
-const curl: InstallMethod = { id: "curl", label: "curl", command: SHELL, title: TERMINAL }
-const powershell: InstallMethod = { id: "powershell", label: "PowerShell", command: POWERSHELL, title: "Run this in PowerShell" }
-const npm: InstallMethod = { id: "npm", label: "npm", command: NPM, title: TERMINAL }
-const remoteCurl: InstallMethod = { ...curl, command: `${SHELL} -s -- --remote` }
-const remoteNpm: InstallMethod = { ...npm, command: `${NPM} --remote` }
-
-/** Installs browse on this computer, the method that suits this system first. */
-export const installMethods = windows ? [powershell, npm] : [curl, npm]
-
-/** Installs browse on another computer and opens its relay to this one. */
-export const remoteInstallMethods = [remoteCurl, remoteNpm]
+export const installMethods = windows ? [winPair, cliPair] : [cliPair]
+export const remoteInstallMethods = [remotePair]
 
 export const installMethod = installMethods[0]!
 export const remoteInstallMethod = remoteInstallMethods[0]!
 
-/** Installs browse on this computer. */
 export const installCommand = installMethod.command

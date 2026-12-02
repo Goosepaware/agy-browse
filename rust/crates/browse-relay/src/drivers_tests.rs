@@ -457,7 +457,7 @@ async fn extension_status_stays_extension_only_while_status_counts_direct_browse
     assert_eq!(reported["extension"]["connected"], false);
     let settings = tool(&relay, "settings", json!({})).await;
     assert!(settings.is_error);
-    assert!(super::tool_text(&settings).contains("OPENCODE_BROWSER_HUMAN_INPUT"), "{}", super::tool_text(&settings));
+    assert!(super::tool_text(&settings).contains("AGY_BROWSE_HUMAN_INPUT"), "{}", super::tool_text(&settings));
 }
 
 #[tokio::test]
